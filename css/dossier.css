@@ -580,3 +580,8 @@ body .dsr-page #duty-warroom.mn-paper button small { color: #ffcf9e !important; 
 /* 페이지 전체 글자: 번짐 없이 선명하게 */
 .dsr-page, #recordP { text-shadow: none; -webkit-font-smoothing: antialiased; }
 .dsr-page :where(.mn-card, .mn-doc, .dm-tab, button) :where(*) { text-shadow: none !important; }
+
+/* ── 영어·일본어 모바일 하단 탭: 긴 이름은 줄바꿈하고 서로 겹치지 않게 ── */
+@media (max-width: 720px) {
+  html:not([lang="ko"]) #topbar nav .tab { white-space: normal !important; font-size: 11px !important; line-height: 1.15; overflow: hidden; text-align: center; overflow-wrap: normal !important; padding: 0 3px !important; }
+}
