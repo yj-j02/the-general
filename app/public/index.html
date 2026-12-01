@@ -1184,6 +1184,16 @@ html:not([lang="ko"]) .nat-sw button { padding:4px 7px; font-size:11px; }
 html:not([lang="ko"]) .tb-right { flex:none; }
 html:not([lang="ko"]) #voQuickBtn { padding:4px 7px !important; margin-right:4px !important; }
 html:not([lang="ko"]) #onlineBadge { padding:4px 7px !important; margin-right:4px !important; }
+@media (max-width:1500px) {
+  html:not([lang="ko"]) #topbar .logo { font-size:17px; letter-spacing:.04em; }
+  html:not([lang="ko"]) .tab { font-size:12.5px; padding:0 7px; }
+  html:not([lang="ko"]) .nat-sw button { padding:3px 5px; font-size:10.5px; }
+  html:not([lang="ko"]) #voQuickBtn { font-size:0 !important; padding:4px 6px !important; }
+  html:not([lang="ko"]) #voQuickBtn::before { content:"🔊"; font-size:12px; }
+  html:not([lang="ko"]) .tb-right { flex:0 1 auto; min-width:0; gap:6px; }
+  html:not([lang="ko"]) .tb-rank { min-width:0; max-width:170px; }
+  html:not([lang="ko"]) #tbRank { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:150px; }
+}
 html:not([lang="ko"]) .hq-post b { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.25; overflow-wrap:anywhere; }
 html:not([lang="ko"]) .hq-post span { flex-wrap:wrap; }
 html:not([lang="ko"]) .hq-ch { font-size:11.5px; line-height:1.25; overflow-wrap:anywhere; }
