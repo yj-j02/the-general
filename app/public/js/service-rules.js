@@ -8,7 +8,8 @@ const YEAR = 12;
 const commissioningAge = 23;
 const koreanService = [15, 15, 15, 24, 32, 35];
 const koreanAge = [43, 43, 43, 50, 53, 56, 58, 59, 61, 63];
-const flagYears = { 6: 6, 7: 6, 8: 4 };
+/* 군인사법 제8조: 준장·소장 6년, 중장 4년 계급정년. 원수(10)는 법상 연령정년이 '종신'이지만 게임에서는 무한 복무를 막기 위해 원수 현역 복무 상한 3년을 둔다(게임 규칙) */
+const flagYears = { 6: 6, 7: 6, 8: 4, 10: 3 };
 const koreaLaw = "https://www.law.go.kr/LSW/lsInfoP.do?ancNo=21857&efYd=20261002&lsiSeq=290773";
 const usaLaw = section => `https://uscode.house.gov/us/usc/t10/s${section}/`;
 
@@ -70,6 +71,11 @@ export function serviceStatus({us, grade, turn, service, branch, rep = 0, averag
         approved?.until ? 637 : 632,
         !approved && protectedExit < cap ? {action:"continue", label:"계속복무 선발 신청", until:cap, section:637} : null);
     }
+    if (grade === 10) {
+      /* 미 5성(Fleet/General of the Army 등)은 법상 종신 현역이지만 게임에서는 무한 복무를 막기 위해 3년 상한(게임 규칙) */
+      const end = elapsed - inGrade + 3 * YEAR;
+      add(approved?.until ?? end, approved ? "연장된 5성 복무 상한" : "5성 현역 복무 상한 (게임 규칙 · 법상 종신)", 8, !approved ? {action:"defer", label:"5성 복무 1년 연장 심의", until:end + YEAR, section:8} : null);
+    }
     if (grade >= 4 && grade <= 9) {
       const rankLimit = grade === 4 ? 28 * YEAR
         : grade === 5 ? 30 * YEAR
@@ -85,8 +91,9 @@ export function serviceStatus({us, grade, turn, service, branch, rep = 0, averag
     if (koreanService[grade]) add(koreanService[grade] * YEAR, "근속정년", 8);
     if (flagYears[grade]) {
       const end = elapsed - inGrade + flagYears[grade] * YEAR;
-      add(approved?.until ?? end, approved ? "연장된 계급정년" : "장성 계급정년", 8, !approved ?
-        {action:"defer", label:"장성 계급정년 연장 심의", until:end + YEAR, section:8} : null);
+      const marshal = grade === 10;
+      add(approved?.until ?? end, approved ? (marshal ? "연장된 원수 복무 상한" : "연장된 계급정년") : marshal ? "원수 현역 복무 상한 (게임 규칙 · 법상 종신)" : "장성 계급정년", 8, !approved ?
+        {action:"defer", label:marshal ? "원수 복무 1년 연장 심의" : "장성 계급정년 연장 심의", until:end + YEAR, section:8} : null);
     }
     if (contract.short && grade === 2) add(contract.obligation, "단기복무 기간 만료", 36, {
       action:"short", label:"단기복무 1년 연장 전형", until:contract.obligation + YEAR, section:6,

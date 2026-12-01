@@ -4,7 +4,7 @@ import { openingDuty, openingEvent } from "./army-opening.js";
 // 3군 장교 커리어 성장기 (소위 → 대장): 주간 직무·훈련 결재, 계급장 성장 시각화, 위기 3대 대응(위임 / FM 작전 / 3D 직접 개입).
 import { SERVICES, BRANCHES, normBranch, serviceOf, careerTitle, staff, isUS, isJP, curFlagPosts, curBranches } from "./staff.js";
 import { usNpcName } from "./us-ranks.js";
-import { jpRankName } from "./lang.js";
+import { jpRankName, jpTermsDeep } from "./lang.js";
 import { JP_EVENTS, JP_CRISES, jpNpcName } from "./jp-data.js";
 import { recordEval, evalOf, board, FOCUS, letter, addRankWeek, weeksOf, minWeeks } from "./service.js";
 import { career, saveCareer, awardMedals } from "./career.js";
@@ -753,8 +753,9 @@ export function ensureDuty(svc, grade, playerPost = "") {
   return d;
 }
 
-export function dutyEventById(id) { return EVENTS.find((e) => e[0] === id) || US_EVENTS.find((e) => e[0] === id) || JP_EVENTS.find((e) => e[0] === id) || ROLE_EVENT_LIST.find((e) => e[0] === id); }
-export function dutyCrisisById(id) { return CRISES.find((c) => c.id === id) || US_CRISES.find((c) => c.id === id); }
+const rawEventById = (id) => EVENTS.find((e) => e[0] === id) || US_EVENTS.find((e) => e[0] === id) || JP_EVENTS.find((e) => e[0] === id) || ROLE_EVENT_LIST.find((e) => e[0] === id);
+export function dutyEventById(id) { const e = rawEventById(id); return e && isJP() ? jpTermsDeep(e, serviceOf(staff.branch)) : e; }
+export function dutyCrisisById(id) { const c = CRISES.find((x) => x.id === id) || US_CRISES.find((x) => x.id === id) || JP_CRISES.find((x) => x.id === id); return c && isJP() ? jpTermsDeep(c, serviceOf(staff.branch)) : c; }
 
 export function rivalEligible(rival, week) {
   if (rival?.retired) return false;

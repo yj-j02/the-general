@@ -1,7 +1,7 @@
 import { commissionRoutes, contractFor, serviceStatus, noteServiceNotice, applyServiceAction } from "./js/service-rules.js";
 import { dutyHistory } from "./js/career-timeline.js";
 import { koreanPostName, postName } from "./js/us-post-labels.js";
-import { getLang, setLang, L, krRankName, jpRankName, installDomI18n, onLang, LANGS, tr, setJpContext, refreshI18n } from "./js/lang.js";
+import { getLang, setLang, L, krRankName, jpRankName, installDomI18n, onLang, LANGS, tr, setJpContext, refreshI18n, nt } from "./js/lang.js";
 import { JP_SERVICES, JP_BRANCHES, jpNpcName } from "./js/jp-data.js";
 import { isBadName } from "./js/name-filter.js";
 import { easy, easyOnCharacterCreated, easyCheckExisting } from "./js/easy-mode.js";
@@ -221,8 +221,28 @@ function marshalBadge(size, fill = "#d9dde0", wreath = "#d9dde0") {
 const krDia = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -10 L7 0 L0 10 L-7 0Z" fill="#e4e7ea" stroke="#8a9096" stroke-width=".6"/><path d="M0 -10 L0 10 M-7 0 L7 0 M0 -10 L-3.5 0 L0 10 L3.5 0Z" stroke="#9aa1a7" stroke-width=".5" fill="none"/></g>`;
 const krMug = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${[0, 72, 144, 216, 288].map((a) => `<ellipse cx="0" cy="-5.2" rx="4.1" ry="5.4" transform="rotate(${a})" fill="#e4e7ea" stroke="#8a9096" stroke-width=".6"/>`).join("")}<circle r="2.6" fill="#c9cdd1" stroke="#8a9096" stroke-width=".6"/>${[0, 72, 144, 216, 288].map((a) => `<line x1="0" y1="0" x2="0" y2="-7" transform="rotate(${a})" stroke="#9aa1a7" stroke-width=".5"/>`).join("")}</g>`;
 const krDevs = (g, cx, cy, s, gap) => { const f = g <= 2 ? krDia : krMug, n = (g % 3) + 1, d = gap * (f === krDia ? 0.88 : 1); return Array.from({ length: n }, (_, i) => f(cx + (i - (n - 1) / 2) * d, cy, s)).join(""); };
+/* 자위대 계급장: 벚꽃(桜) 도안 + 군종색 바탕. 실제 계급장의 정확한 복제가 아니라 게임용으로 단순화한 도안이다. TODO(확인 필요) */
+const sakuraPath = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a})" d="M0 -1 C-5 -4 -6 -10 -3 -12 L0 -10 L3 -12 C6 -10 5 -4 0 -1Z" fill="#f3d878" stroke="#8a6a1c" stroke-width=".55"/>`).join("")}<circle r="1.6" fill="#b88a26" stroke="#8a6a1c" stroke-width=".4"/></g>`;
+const JP_PLATE = { army: ["#2f4a2a", "#7aa86a"], navy: ["#14304f", "#6aa3d6"], air: ["#1f3f6e", "#8dbbf0"], joint: ["#2b2f3a", "#b7bcc7"] };
+/* 자위대 계급장(참고 도안): 3·2·1위=벚꽃 1·2·3 + 선 1줄 / 3·2·1좌=벚꽃 1·2·3 + 이중선 / 장보·장=벚꽃 2·3 / 막료장=4 (게임의 11단계: 장(총감급)=3, 통합막료장=5) */
+function jpMarks(r) {
+  if (r <= 2) { const n = r + 1; return { bars: 1, sk: n === 1 ? [[30, 68]] : n === 2 ? [[18, 68], [42, 68]] : [[30, 50], [18, 68], [42, 68]] }; }
+  if (r <= 5) { const n = r - 2; return { bars: 2, sk: n === 1 ? [[30, 62]] : n === 2 ? [[18, 62], [42, 62]] : [[30, 44], [18, 62], [42, 62]] }; }
+  const n = r === 6 ? 2 : r <= 8 ? 3 : r === 9 ? 4 : 5;
+  const ys = { 2: [48, 74], 3: [34, 56, 78], 4: [28, 46, 64, 82], 5: [24, 38, 52, 66, 80] }[n];
+  return { bars: 0, sk: ys.map((y) => [30, y]) };
+}
+const JP_BOARD = { army: ["#e1e7d6", "#2f4a2a"], navy: ["#f1eef6", "#1c2a4a"], air: ["#dde7f3", "#1f3f6e"], joint: ["#e6e7ec", "#2b2f3a"] };
+const jpBar = (x, y, w) => `<rect x="${x}" y="${y}" width="${w}" height="5" rx=".8" fill="#e9c545" stroke="#9a7a1a" stroke-width=".6"/>`;
+function jpInsignia(r, size = 24) {
+  const svk = serviceOf(staff.branch), [bg, line] = JP_BOARD[svk] || JP_BOARD.army, m = jpMarks(r);
+  const label = `${rankLabel(r, svk)} 계급장`;
+  const bars = m.bars === 1 ? jpBar(12, 84, 36) : m.bars === 2 ? `${jpBar(12, 76, 36)}${jpBar(12, 87, 36)}<path d="M16 81 V87 M44 81 V87" stroke="#9a7a1a" stroke-width="1"/>` : "";
+  return `<svg role="img" aria-label="${label}" width="${Math.round(size * 0.62)}" height="${size}" viewBox="0 0 60 100"><path d="M4 98 L4 15 L30 3 L56 15 L56 98Z" fill="${bg}" stroke="${line}" stroke-width="2.4" stroke-dasharray="6 4"/>${m.sk.map(([x, y]) => sakuraPath(x, y, 0.95)).join("")}${bars}</svg>`;
+}
 function insignia(r, size = 24) { /* KR: 다이아몬드/무궁화/별/원수 · US: 바/오크리프/독수리/별/5성 원형 */
   if (isUS()) return insigniaUS(r, size);
+  if (isJP()) return jpInsignia(r, size);
   if (r >= 10) return marshalBadge(size);
   if (r >= 6) return insigniaField(r - 3, size);
   const n = (r % 3) + 1, w = 34 * n;
@@ -312,7 +332,14 @@ const US_CMDR_FACES = [
   { n: "지략 장교 (US)", skin: ["#f3d0bc", "#c9977b", "#8f6148"], hair: "#8f653b", brow: "#75512e", eyeCol: "#4b6e44", age: 0, must: null, glass: "thin", fem: false, jaw: 0.93, chin: 0.86, eye: 1.02, browStyle: "arched", nose: "slim", mouthW: 0.94, hairStyle: "parted", agePath: "scholar", bg: "#38322c" },
   { n: "여성 장교 (US)", skin: ["#f6d7c4", "#cfa084", "#986b54"], hair: "#7e502f", brow: "#664026", eyeCol: "#3b6e78", age: 0, must: null, glass: false, fem: true, jaw: 0.87, chin: 0.78, eye: 1.12, browStyle: "fem", nose: "delicate", mouthW: 0.92, hairStyle: "bob", agePath: "poised", bg: "#332e3c" },
 ];
-const facePool = (us = isUS()) => (us ? US_CMDR_FACES : CMDR_FACES);
+/* 자위대 편: 한국·미국과 다른 윤곽(넓은 광대·낮은 콧대·가는 눈매·홑꺼풀)과 피부·머리색 */
+const JP_CMDR_FACES = [
+  { n: "정통 3위", jp: true, skin: ["#f2dcc4", "#d2a888", "#98694d"], hair: "#14100e", brow: "#120e0c", age: 0, must: null, glass: false, fem: false, jaw: 1.05, chin: 0.94, eye: 0.78, browStyle: "flat", nose: "low", mouthW: 0.92, hairStyle: "short", agePath: "dignified", bg: "#2a3340" },
+  { n: "강골 3위", jp: true, skin: ["#e6c19a", "#bd8a62", "#80532f"], hair: "#100c0b", brow: "#0e0a09", age: 0, must: null, glass: false, fem: false, jaw: 1.14, chin: 1.08, eye: 0.72, browStyle: "thick", nose: "low", mouthW: 1.02, hairStyle: "short", agePath: "rugged", bg: "#2e3a33" },
+  { n: "지략 3위", jp: true, skin: ["#f6e1cd", "#d6ad8e", "#9c6f52"], hair: "#1a1512", brow: "#181310", age: 0, must: null, glass: "thin", fem: false, jaw: 0.98, chin: 0.86, eye: 0.82, browStyle: "arched", nose: "low", mouthW: 0.88, hairStyle: "parted", agePath: "scholar", bg: "#36322e" },
+  { n: "여성 3위", jp: true, skin: ["#f7e0cf", "#d5a78c", "#9a6b54"], hair: "#17110f", brow: "#18110f", age: 0, must: null, glass: false, fem: true, jaw: 0.94, chin: 0.8, eye: 0.9, browStyle: "fem", nose: "low", mouthW: 0.86, hairStyle: "bob", agePath: "poised", bg: "#322e3a" },
+];
+const facePool = (us = isUS()) => (us ? US_CMDR_FACES : isJP() ? JP_CMDR_FACES : CMDR_FACES);
 let faceN = 0;
 const mixHex = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
 /** The commander's face aged to the rank: 4 distinct young ensigns aging along unique paths (dignified / rugged / scholar / poised). */
@@ -358,10 +385,15 @@ const US_SVC_UNI = {
   navy: { u0: "#121c2e", u1: "#080d17", sh: "#f4f5f7", tie: "#0d0f14", cap0: "#ffffff", cap1: "#cfd3d8", band: "#0e131c", strap: "#d6ad42", sleeve: "#d6ad42" },
   air:  { u0: "#193058", u1: "#0c1830", sh: "#dce9f7", tie: "#0f203d", cap0: "#234375", cap1: "#142748", band: "#0e1a30", strap: "#d4dce6", sleeve: "#d4dce6" },
 };
+const JP_SVC_UNI = {
+  army: { u0: "#52704a", u1: "#2d4428", sh: "#e8ecdf", tie: "#2a3a24", cap0: "#5c7f50", cap1: "#36522f", band: "#1d2a19", strap: "#d8b247", sleeve: "#d8b247" }, /* 陸自 制服 (明るい緑) */
+  navy: { u0: "#16233d", u1: "#0a1220", sh: "#f4f6f8", tie: "#0a0e18", cap0: "#ffffff", cap1: "#d4d9df", band: "#0c121c", strap: "#d8b247", sleeve: "#d8b247" }, /* 海自 第一種 (濃紺) */
+  air: { u0: "#3d6089", u1: "#243e5e", sh: "#dce7f2", tie: "#243e5e", cap0: "#46698f", cap1: "#2b4868", band: "#182a40", strap: "#cfd8e4", sleeve: "#cfd8e4" }, /* 空自 制服 (青灰) */
+};
 function face(i, s = 64) {
   const pool = facePool(), f = (typeof i === "object" ? i : pool[i]) || pool[0], u = `fc${typeof i === "object" ? "s" : i}_${faceN++}`, [sk, sh, dk] = f.skin, j = f.jaw || 1, ch = f.chin || 1;
   const jx = 50 - 16.5 * j, jx2 = 50 + 16.5 * j, cx1 = 50 - 8.5 * ch, cx2 = 50 + 8.5 * ch;
-  const hi = mixHex(sk, "#fff6ee", 0.36), mw = f.mouthW || 1, ey = 41, my = ey + 18, uMap = isUS() ? US_SVC_UNI : SVC_UNI, U = uMap[f.svc] || uMap.navy;
+  const hi = mixHex(sk, "#fff6ee", 0.36), mw = f.mouthW || 1, ey = 41, my = ey + 18, uMap = isUS() ? US_SVC_UNI : (f.jp ?? isJP()) ? JP_SVC_UNI : SVC_UNI, U = uMap[f.svc] || uMap.navy;
   let o = `<svg class="${f.live ? `live-actor ${f.live}` : ""}" role="img" aria-label="${f.n} 초상" width="${s}" height="${s}"${f.bare ? ' overflow="visible"' : ""} viewBox="${f.zoom ? "16 8 68 68" : "0 0 100 100"}"><defs>`
     + `<radialGradient id="${u}b" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="${f.bg}"/><stop offset="1" stop-color="#0d1114"/></radialGradient>`
     + `<radialGradient id="${u}s" cx=".4" cy=".34" r=".72"><stop offset="0" stop-color="${hi}"/><stop offset=".28" stop-color="${sk}"/><stop offset=".76" stop-color="${sh}"/><stop offset="1" stop-color="${dk}"/></radialGradient>`
@@ -375,7 +407,7 @@ function face(i, s = 64) {
     + (f.civ ? "" : `<g transform="translate(60 84)"><rect width="5" height="2.6" fill="#b03a2e"/><rect x="5" width="5" height="2.6" fill="#2a5aa0"/><rect x="10" width="5" height="2.6" fill="#d8b23a"/><rect y="2.8" width="5" height="2.6" fill="#3b7a3e"/><rect x="5" y="2.8" width="5" height="2.6" fill="#c9c9c9"/><rect x="10" y="2.8" width="5" height="2.6" fill="#8a1f1f"/></g>`
     + (isUS()
       ? `<g transform="translate(13 80) rotate(-8)"><rect width="11" height="6.5" rx=".6" fill="#b22234" stroke="#d8b247" stroke-width=".4"/><rect y="1.1" width="11" height=".9" fill="#fff"/><rect y="2.8" width="11" height=".9" fill="#fff"/><rect y="4.5" width="11" height=".9" fill="#fff"/><rect width="4.6" height="3.6" fill="#233b6e"/></g>`
-      : `<g transform="translate(13 80) rotate(-8)">${FLAGSVG.kr(11)}</g>`)
+      : `<g transform="translate(13 80) rotate(-8)">${isJP() ? FLAGSVG.jp(11) : FLAGSVG.kr(11)}</g>`)
     + `<rect x="10" y="89" width="18" height="2" fill="${U.sleeve}"/><rect x="10" y="92.2" width="18" height="2" fill="${U.sleeve}"/>`)
     + `</g>`;
   o += `<g class="fa-head">`;
@@ -403,12 +435,13 @@ function face(i, s = 64) {
   o += `<path d="M37.5 ${ey - 3.2} Q42.5 ${ey - 5.4} 47.2 ${ey - 3} M52.8 ${ey - 3} Q57.5 ${ey - 5.4} 62.5 ${ey - 3.2}" stroke="${dk}" stroke-width="2.2" opacity=".28" fill="none"/>`;
   const eyeScale = f.eye || 1;
   for (const x of [42.5, 57.5]) {
-    o += `<g class="fa-eye" style="transform-origin:${x}px ${ey}px"><g transform="translate(${x} ${ey}) scale(1 ${eyeScale}) translate(${-x} ${-ey})">`
+    const jpEye = f.jp ?? isJP();
+    o += `<g class="fa-eye" style="transform-origin:${x}px ${ey}px"><g transform="${jpEye ? `rotate(${x < 50 ? 3.5 : -3.5} ${x} ${ey}) ` : ""}translate(${x} ${ey}) scale(1 ${eyeScale}) translate(${-x} ${-ey})">`
       + `<path d="M${x - 4.3} ${ey} Q${x} ${ey - 2.7} ${x + 4.3} ${ey} Q${x} ${ey + 1.9} ${x - 4.3} ${ey}Z" fill="#f1ece4"/>`
       + `<circle cx="${x}" cy="${ey - 0.15}" r="1.95" fill="${f.eyeCol || "#3a281d"}"/><circle cx="${x}" cy="${ey - 0.15}" r="1.0" fill="#100b08"/>`
       + `<circle cx="${x - 0.65}" cy="${ey - 0.75}" r="0.52" fill="#ffffff" opacity=".88"/>`
       + `<path d="M${x - 4.6} ${ey - 0.1} Q${x} ${ey - 3.3} ${x + 4.6} ${ey - 0.1}" stroke="#1d140f" stroke-width="${f.fem ? 1.35 : 1.15}" fill="none" stroke-linecap="round"/>`
-      + `<path d="M${x - 3.8} ${ey - 2.4} Q${x} ${ey - 4.2} ${x + 3.8} ${ey - 2.4}" stroke="${dk}" stroke-width=".6" opacity=".48" fill="none"/>`
+      + (jpEye ? `<path d="M${x - 3.6} ${ey - 1.6} Q${x} ${ey - 3.2} ${x + 3.6} ${ey - 1.6}" stroke="${dk}" stroke-width=".45" opacity=".3" fill="none"/>` : `<path d="M${x - 3.8} ${ey - 2.4} Q${x} ${ey - 4.2} ${x + 3.8} ${ey - 2.4}" stroke="${dk}" stroke-width=".6" opacity=".48" fill="none"/>`)
       + `<path d="M${x - 3.4} ${ey + 2.3} Q${x} ${ey + 3.4} ${x + 3.4} ${ey + 2.3}" stroke="${dk}" stroke-width=".65" opacity=".45" fill="none"/></g></g>`;
   }
   // distinct eyebrow styles
@@ -420,8 +453,8 @@ function face(i, s = 64) {
   else o += `<path d="M36.5 ${ey - 4.9} L47.6 ${ey - 4.3} L47.5 ${ey - 3.0} L36.9 ${ey - 3.3}Z M52.4 ${ey - 4.3} L63.5 ${ey - 4.9} L63.1 ${ey - 3.3} L52.5 ${ey - 3.0}Z" fill="${f.brow}"/>`;
   o += `</g>`;
   // distinct nose styles
-  const ns = f.nose || (f.fem ? "delicate" : "straight"), nw = ns === "broad" ? 4.4 : ns === "slim" ? 2.7 : ns === "delicate" ? 2.4 : 3.4;
-  o += `<path d="M50 ${ey + 0.5} L${50 - nw * 0.45} ${ey + 10.6} Q50 ${ey + 12.6} ${50 + nw * 0.72} ${ey + 11.1}" stroke="${dk}" stroke-width="${ns === "delicate" ? 0.85 : 1.05}" fill="none" opacity=".68"/>`
+  const ns = f.nose || (f.fem ? "delicate" : "straight"), nw = ns === "broad" ? 4.4 : ns === "low" ? 3.0 : ns === "slim" ? 2.7 : ns === "delicate" ? 2.4 : 3.4;
+  o += `<path d="M50 ${ey + (ns === "low" ? 4 : 0.5)} L${50 - nw * 0.45} ${ey + 10.6} Q50 ${ey + 12.6} ${50 + nw * 0.72} ${ey + 11.1}" stroke="${dk}" stroke-width="${ns === "delicate" ? 0.85 : 1.05}" fill="none" opacity="${ns === "low" ? ".5" : ".68"}"/>`
     + `<path d="M${50 - nw} ${ey + 11.7} Q${50 - nw * 0.45} ${ey + 13.1} ${50 - 0.5} ${ey + 12.2} M${50 + 0.5} ${ey + 12.2} Q${50 + nw * 0.45} ${ey + 13.1} ${50 + nw} ${ey + 11.7}" stroke="${dk}" stroke-width=".85" fill="none" opacity=".72"/>`
     + `<path d="M50.8 ${ey + 1.5} L51.4 ${ey + 9.8}" stroke="${hi}" stroke-width="${ns === "broad" ? 1.5 : 1.1}" opacity=".55" stroke-linecap="round"/>`;
   // age lines: realistic gradual progression (1: subtle, 2: mid-career, 3: veteran)
@@ -462,6 +495,8 @@ function face(i, s = 64) {
         : f.svc === "navy"
         ? `<g transform="translate(50 22) scale(.82)"><path d="M-5 -5 L5 5 M5 -5 L-5 5" stroke="#d8b247" stroke-width="1.3" stroke-linecap="round"/><path d="M0 -6.2 L2 -3.4 L8.8 -5 L6.5 -1.2 L2.5 0 L0 1.2 L-2.5 0 L-6.5 -1.2 L-8.8 -5 L-2 -3.4Z" fill="#e4e8ec" stroke="#7d858e" stroke-width=".5"/><path d="M-2.2 -1.6 L2.2 -1.6 L1.8 2.6 L0 3.8 L-1.8 2.6Z" fill="#c8313e" stroke="#e4e8ec" stroke-width=".4"/><rect x="-2.2" y="-1.6" width="4.4" height="1.5" fill="#1d3d78"/></g>` /* USN crossed anchors + eagle & shield */
         : `<g transform="translate(50 22) scale(.84)"><path d="M0 -6.2 L2.2 -3.2 L9.5 -5.2 L7.2 -1 L8.5 1.5 L2.8 2 L1.4 5.5 L0 4.2 L-1.4 5.5 L-2.8 2 L-8.5 1.5 L-7.2 -1 L-9.5 -5.2 L-2.2 -3.2Z" fill="#e2be52" stroke="#8c6c18" stroke-width=".6"/><path d="M-2 -1.8 L2 -1.8 L1.6 2.2 L0 3.2 L-1.6 2.2Z" fill="#f3dc8c" stroke="#8c6c18" stroke-width=".4"/></g>`) /* US Army Great Seal gold eagle */
+      : (f.jp ?? isJP())
+      ? `<g transform="translate(50 22.5) scale(.8)">${f.svc === "air" ? `<path d="M-11 1 Q-6 -4 0 -1 Q6 -4 11 1 Q6 3 0 1 Q-6 3 -11 1Z" fill="#dce4ee" stroke="#9aa8b8" stroke-width=".6"/>` : f.svc === "navy" ? `<path d="M0 -6 L0 7 M-5 3 Q0 9 5 3 M-3 -3 L3 -3" stroke="#d8b247" stroke-width="1.2" fill="none" stroke-linecap="round"/>` : `<path d="M-8 4 Q0 9 8 4" stroke="#d8b247" stroke-width="1.1" fill="none"/>`}${sakuraPath(0, f.svc === "navy" ? -1 : 0.5, 0.7)}</g>` /* 자위대 정모 기장: 벚꽃 + 병종 표지 */
       : f.svc === "army"
       ? `<g transform="translate(50 22) scale(.85)"><circle r="6" fill="none" stroke="#d6b04a" stroke-width="1.2"/><path d="M0 -5 L1.5 -1.4 L5.2 -1.4 L2.2 0.8 L3.3 4.4 L0 2.2 L-3.3 4.4 L-2.2 0.8 L-5.2 -1.4 L-1.5 -1.4Z" fill="#e6c35a"/></g>` /* 육군 모표: 금성·월계 */
       : f.svc === "air"
@@ -1076,6 +1111,12 @@ function flagHTML(g, before) { /* 장성기: KR red+wreath+mugunghwa / US Person
     const stars = Array.from({ length: n }, (_, i) => { const [sx, sy] = usSpot(i); return `<path class="${i >= old ? "nst" : ""}" style="animation-delay:${1.0 + (i - old) * 0.35}s" transform="translate(${sx} ${sy}) scale(${sc})" d="${starD}" fill="#ffffff"/>`; }).join("");
     fieldSVG = `<rect width="${W}" height="${H}" fill="${bg}"/>${fringe}${stars}`;
     label = `${(curServices()[svk] || curServices().navy).en} · ${usRankFull(g, svk)} Personal Color`;
+  } else if (isJP()) {
+    const gap = W / (n + 1), bg = { army: "#2a4a2c", navy: "#12305a", air: "#1d4278" }[svk] || "#12305a";
+    const spot = (i) => n >= 5 ? [W / 2 + Math.cos(-Math.PI / 2 + (i * 2 * Math.PI) / 5) * 36, H / 2 + Math.sin(-Math.PI / 2 + (i * 2 * Math.PI) / 5) * 36] : [gap * (i + 1), H / 2];
+    const sk = Array.from({ length: n }, (_, i) => `<g class="${i >= old ? "nst" : ""}" style="animation-delay:${1.0 + (i - old) * 0.35}s">${sakuraPath(spot(i)[0], spot(i)[1], n >= 5 ? 1.9 : n >= 4 ? 2.1 : 2.6)}</g>`).join("");
+    fieldSVG = `<rect width="${W}" height="${H}" fill="${bg}"/><rect x="5" y="5" width="${W - 10}" height="${H - 10}" fill="none" stroke="#d8b247" stroke-width="2.4"/>${sk}`;
+    label = `${rankLabel(g, svk)} 将旗`;
   } else {
     const gap = W / (n + 1);
     const spot = (i) => n === 5 ? [W / 2 + Math.cos(-Math.PI / 2 + (i * 2 * Math.PI) / 5) * 30, 50 + Math.sin(-Math.PI / 2 + (i * 2 * Math.PI) / 5) * 30] : [gap * (i + 1), 48];
@@ -1092,8 +1133,16 @@ function flagHTML(g, before) { /* 장성기: KR red+wreath+mugunghwa / US Person
 /** 내 정보 portrait: service dress uniform, shoulder boards by rank, ribbon rack from earned medals, name tag. */
 function shoulderBoard(g, flip, service = serviceOf(staff.branch)) {
   const gen = g >= 6, w = 74, h = 26, svk = serviceOf(staff.branch);
-  const base = isUS() ? (svk === "army" ? "#2e3120" : svk === "air" ? "#152b52" : gen ? "#d8b247" : "#111926") : (gen ? "#d8b247" : "#15171c");
+  const base = isUS() ? (svk === "army" ? "#2e3120" : svk === "air" ? "#152b52" : gen ? "#d8b247" : "#111926") : isJP() ? (JP_BOARD[svk] || JP_BOARD.army)[0] : (gen ? "#d8b247" : "#15171c");
   let o = `<g transform="${flip ? `translate(${w} 0) scale(-1 1)` : ""}"><path d="M0 4 Q0 0 4 0 L${w - 10} 0 L${w} ${h / 2} L${w - 10} ${h} L4 ${h} Q0 ${h} 0 ${h - 4}Z" fill="${base}" stroke="#7a6220" stroke-width="1"/>`;
+  if (isJP()) {
+    const m = jpMarks(g), hx = (vy) => w - 4 - vy * 0.66, hy = (vx) => 3 + (vx / 60) * (h - 6);
+    o += `<circle cx="${w - 10}" cy="${h / 2}" r="3.2" fill="#c9a23a" stroke="#7a6220" stroke-width=".6"/>`;
+    o += m.sk.map(([vx, vy]) => sakuraPath(hx(vy), hy(vx) + (m.bars ? 0 : 0), m.sk.length >= 5 ? 0.36 : m.sk.length === 4 ? 0.42 : m.bars ? 0.42 : 0.55)).join("");
+    if (m.bars === 1) o += `<rect x="${hx(90)}" y="3" width="3" height="${h - 6}" fill="#e9c545" stroke="#9a7a1a" stroke-width=".4"/>`;
+    else if (m.bars === 2) o += `<rect x="${hx(92)}" y="3" width="2.6" height="${h - 6}" fill="#e9c545" stroke="#9a7a1a" stroke-width=".4"/><rect x="${hx(82)}" y="3" width="2.6" height="${h - 6}" fill="#e9c545" stroke="#9a7a1a" stroke-width=".4"/>`;
+    return o + `</g>`;
+  }
   if (gen) { o += `<circle cx="${w - 10}" cy="${h / 2}" r="3.2" fill="#f3d878" stroke="#7a6220" stroke-width=".6"/>`; const n = g - 5;
     if (n === 5) [0, 1, 2, 3, 4].forEach((i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5; o += `<path d="${starPath(30 + Math.cos(a) * 7, 13 + Math.sin(a) * 7, 4.2)}" fill="#e9ecef" stroke="#7d8287" stroke-width=".4"/>`; });
     else for (let i = 0; i < n; i++) o += `<path d="${starPath(10 + i * 11 + (4 - n) * 5, h / 2, 5)}" fill="#e9ecef" stroke="#7d8287" stroke-width=".4"/>`; }
@@ -1107,13 +1156,31 @@ function shoulderBoard(g, flip, service = serviceOf(staff.branch)) {
   return o + `</g>`;
 }
 const serviceEmblemPath = (svc, us = isUS()) => `img/service-emblems/${us ? "us" : "kr"}-${svc}.png`;
+/* 자위대 문장 (참고 도안 기반 단순화): 육상=녹색 고리·일장·교차 도검·날개·벚꽃 / 해상=닻과 벚꽃 / 항공=청색 바탕의 금빛 독수리·날개·초승달과 별 */
+const jpEmblemInner = (svc) => {
+  const sk = (x, y, sc, fill = "#f3d878", st = "#8a6a1c") => `<g transform="translate(${x} ${y}) scale(${sc})">${[0, 72, 144, 216, 288].map((a) => `<path transform="rotate(${a})" d="M0 -1 C-5 -4 -6 -10 -3 -12 L0 -10 L3 -12 C6 -10 5 -4 0 -1Z" fill="${fill}" stroke="${st}" stroke-width=".7"/>`).join("")}</g>`;
+  if (svc === "navy") {
+    const rays = Array.from({ length: 12 }, (_, i) => `<line x1="24" y1="24" x2="${24 + Math.cos((i * Math.PI) / 6) * 6.4}" y2="${24 + Math.sin((i * Math.PI) / 6) * 6.4}" stroke="#1f3f99" stroke-width=".7"/>`).join("");
+    return `<circle cx="24" cy="24" r="22" fill="#f4f6fb" stroke="#1f3f99" stroke-width="1.2"/>`
+      + `<g fill="none" stroke="#1f3f99" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="7.6" r="2.6"/><path d="M17.5 12.6 H30.5"/><path d="M24 10.2 V40"/><path d="M8.5 29 Q9.5 42 24 41.6 Q38.5 42 39.5 29"/><path d="M6.5 31 L8.5 28.5 L11.5 31 M42.5 31 L39.5 28.5 L36.5 31"/></g>`
+      + `<g fill="#f4f6fb" stroke="#1f3f99" stroke-width="1.1">${[0, 72, 144, 216, 288].map((a) => `<path transform="translate(24 24) rotate(${a}) scale(1.05)" d="M0 -1 C-5 -4 -6 -10 -3 -12 L0 -10 L3 -12 C6 -10 5 -4 0 -1Z"/>`).join("")}</g>${rays}<circle cx="24" cy="24" r="1.4" fill="#1f3f99"/>`;
+  }
+  if (svc === "air") {
+    const wing = `<path d="M7.5 20 L21.5 29 L21.5 35.5 L7.5 27Z"/><path d="M7.5 23.6 L21.5 32 M7.5 25.6 L21.5 34" fill="none" stroke="#8a5a00" stroke-width=".5"/>`;
+    return `<circle cx="24" cy="24" r="22" fill="#0b72d1" stroke="#0a4f95" stroke-width="1"/>`
+      + `<g fill="#f6c400" stroke="#8a5a00" stroke-width=".55" stroke-linejoin="round">${wing}<g transform="translate(48 0) scale(-1 1)">${wing}</g><path d="M10 15.5 Q18 9.5 23 14.6 L24 13 L25 14.6 Q30 9.5 38 15.5 L34.5 18 Q29 15.8 24 20 Q19 15.8 13.5 18Z"/><circle cx="24" cy="11.2" r="2"/><path d="M21 18 L27 18 L26 27 L24 29 L22 27Z"/><circle cx="24" cy="34" r="6"/></g>`
+      + `<circle cx="24" cy="34.8" r="3.7" fill="#0b72d1"/><path d="M24 31.9 L25 33.9 L27.2 34.2 L25.6 35.7 L26 37.9 L24 36.8 L22 37.9 L22.4 35.7 L20.8 34.2 L23 33.9Z" fill="#f6c400"/>`;
+  }
+  return `<circle cx="24" cy="24" r="22" fill="#d8b247"/><circle cx="24" cy="24" r="20.6" fill="#1f7a36"/><circle cx="24" cy="24" r="14" fill="#f3ead6"/>`
+    + `<path d="M9 22 Q15 13 23 19 L24 16 L25 19 Q33 13 39 22 L36 27 Q30 22 24 26 Q18 22 12 27Z" fill="#e8c14e" stroke="#9a741a" stroke-width=".6"/>`
+    + `<circle cx="24" cy="15.6" r="4.4" fill="#d9232d" stroke="#fff" stroke-width=".8"/>`
+    + `<g stroke="#1d1d1d" stroke-width="1.5" stroke-linecap="round"><path d="M12.5 12.5 L36 35.5"/><path d="M35.5 12.5 L12 35.5"/></g><g stroke="#d8b247" stroke-width="1.3" stroke-linecap="round"><path d="M10.6 14.6 L14.4 10.8"/><path d="M37.4 14.6 L33.6 10.8"/></g>`
+    + `<path d="M13 24.2 L35 24.2 L33.6 27.4 L14.4 27.4Z" fill="#b3202a" stroke="#fff" stroke-width=".5"/>${sk(24, 34.5, 0.5)}`;
+};
 function serviceEmblem(svc, nat = isJP() ? "jp" : isUS()) {
   const serviceName = { army: "육군", navy: "해군", air: "공군" }[svc];
   if (!serviceName) return "";
-  if (nat === "jp") {
-    const k = { army: ["陸", "#6ba35c", "#223620"], navy: ["海", "#4e92d4", "#172a42"], air: ["空", "#72ace8", "#1c314d"] }[svc];
-    return `<svg class="service-emblem" role="img" aria-label="자위대 ${serviceName} 표지" viewBox="0 0 48 48" width="40" height="40"><circle cx="24" cy="24" r="21" fill="${k[2]}" stroke="${k[1]}" stroke-width="3"/><circle cx="24" cy="24" r="16" fill="none" stroke="#e8dcae" stroke-width="1" opacity=".6"/><text x="24" y="31" text-anchor="middle" font-size="21" font-weight="700" fill="#f1e6b8" font-family="serif">${k[0]}</text></svg>`;
-  }
+  if (nat === "jp") return `<svg class="service-emblem" role="img" aria-label="자위대 ${serviceName} 표지" viewBox="0 0 48 48" width="40" height="40">${jpEmblemInner(svc)}</svg>`;
   const us = nat === true || nat === "us";
   return `<img class="service-emblem" src="${serviceEmblemPath(svc, us)}" alt="${us ? "미국" : "대한민국"} ${serviceName} 휘장">`;
 }
@@ -1126,7 +1193,7 @@ function ceremonialBackdrop(grade, svc) {
       `<text x="${0.69 + col * 1.30 + (row % 2 ? 0.65 : 0)}" y="${0.71 + row * 0.68}" text-anchor="middle" font-size=".67" fill="#fff">★</text>`
     ).join("")
   ).join("") : "";
-  const national = us ? FLAG.us(252).replace("</svg>", stars + "</svg>") : FLAGSVG.kr(143);
+  const national = us ? FLAG.us(252).replace("</svg>", stars + "</svg>") : isJP() ? FLAGSVG.jp(143) : FLAGSVG.kr(143);
   return `<g class="portrait-ceremony" aria-hidden="true">
     <defs>
       <linearGradient id="${id}-folds"><stop stop-color="#070c19" stop-opacity=".50"/><stop offset=".18" stop-color="#fff" stop-opacity=".16"/><stop offset=".37" stop-color="#101321" stop-opacity=".27"/><stop offset=".62" stop-color="#fff2c7" stop-opacity=".19"/><stop offset=".85" stop-color="#050610" stop-opacity=".38"/><stop offset="1" stop-color="#110b16" stop-opacity=".1"/></linearGradient>
@@ -1141,7 +1208,7 @@ function ceremonialBackdrop(grade, svc) {
       </g>
       <g transform="translate(200 -13) rotate(9 50 122)">
         <rect width="112" height="270" fill="${field}" stroke="#debd75" stroke-width="3"/>
-        <image class="portrait-banner-emblem" href="${serviceEmblemPath(svc)}" x="15" y="45" width="83" height="83" preserveAspectRatio="xMidYMid meet"/>
+        ${isJP() ? `<g class="portrait-banner-emblem" transform="translate(15 45) scale(1.73)">${jpEmblemInner(svc)}</g>` : `<image class="portrait-banner-emblem" href="${serviceEmblemPath(svc)}" x="15" y="45" width="83" height="83" preserveAspectRatio="xMidYMid meet"/>`}
         <rect width="112" height="270" fill="url(#${id}-folds)"/>
       </g>
       <rect width="300" height="300" fill="url(#${id}-light)"/>
@@ -1192,11 +1259,11 @@ function portraitHTML(g, snapshot = null) {
     + `<g transform="translate(34 224) rotate(-17)">${shoulderBoard(g, false, svk)}</g><g transform="translate(266 224) rotate(17) scale(-1 1)">${shoulderBoard(g, false, svk)}</g>`
     + (isUS()
       ? `<g transform="translate(22 262) rotate(-8)"><rect width="34" height="20" rx="1.6" fill="#b22234" stroke="#d8b247" stroke-width="1.1"/>${[2.8, 6.2, 9.6, 13, 16.4].map((y) => `<rect y="${y}" width="34" height="1.7" fill="#fff"/>`).join("")}<rect width="14.5" height="11" fill="#1f3a6e"/>${[2.5, 5.5, 8.5].map((y) => [2.6, 5.8, 9, 12.2].map((x) => `<circle cx="${x}" cy="${y}" r=".65" fill="#fff"/>`).join("")).join("")}</g>`
-      : `<g transform="translate(22 262) rotate(-8)">${FLAGSVG.kr(34)}</g>`)
+      : `<g transform="translate(22 262) rotate(-8)">${isJP() ? FLAGSVG.jp(34) : FLAGSVG.kr(34)}</g>`)
     + rack
     + `<rect x="80" y="250" width="40" height="11" rx="1.5" fill="#1c2430"/><text x="100" y="258.5" font-size="7.5" fill="#fff" text-anchor="middle" font-family="Noto Sans KR, sans-serif">${escapeTitle(snapshot?.name ?? cmdr.name)}</text>`
     + `<g transform="translate(35 30) scale(2.3)">${face(F, 100).replace(/^<svg /, "<svg x=\"0\" y=\"0\" ")}</g>`
-    + `<g class="portrait-unit-patch" transform="translate(266 268) rotate(14)"><path d="M-9 -10 H9 V3 Q9 9 0 12 Q-9 9 -9 3Z" fill="#111a27" stroke="#c9ad6a" stroke-width=".8"/><image class="portrait-service-emblem" href="${serviceEmblemPath(svk)}" x="-7" y="-8" width="14" height="14"/></g></svg>`; /* 부대마크: 견장과 겹치지 않게 왼팔 윗소매에 작게 (실제 부착 위치) */
+    + `<g class="portrait-unit-patch" transform="translate(266 268) rotate(14)"><path d="M-9 -10 H9 V3 Q9 9 0 12 Q-9 9 -9 3Z" fill="#111a27" stroke="#c9ad6a" stroke-width=".8"/>${isJP() ? `<g class="portrait-service-emblem" transform="translate(-7 -8) scale(.29)">${jpEmblemInner(svk)}</g>` : `<image class="portrait-service-emblem" href="${serviceEmblemPath(svk)}" x="-7" y="-8" width="14" height="14"/>`}</g></svg>`; /* 부대마크: 견장과 겹치지 않게 왼팔 윗소매에 작게 (실제 부착 위치) */
 }
 function ministerPortraitHTML(snapshot = null, square = false) {
   initLiveActorStyles();
@@ -1779,7 +1846,7 @@ function checkCareerAchievements(grade = myGrade(), d = dutyState()) {
     if (showPaper) {
       showBreakingPaper({
         nation: natKey(),
-        headline: meta.headline,
+        headline: nt(meta.headline),
         body: `${rankLabel(grade)} ${cmdr.name} (${originBadgeLabel()}) — 「${meta.n}」 업적을 달성했습니다. (${meta.sub})`,
         dateline: careerDate(d.week || 1),
       });
@@ -2168,7 +2235,7 @@ function renderRecord() { /* 인사기록: 좌측 고정 프로필 + 우측 4개
   const recSubTitle = usPotusOn() ? `Commander-in-Chief · ${usPresTitle()} · Retired ${rl.name}` : usIsPotus() ? `${usPresTitle()} · Retired ${rl.name}` : career.minister ? (!isUS() && potusOn() ? `국군통수권자 · ${potusTitle().replace("대통령 · ", "")} · 전 국방부장관` : !isUS() && isPotus() ? `${potusTitle()} · 예비역 ${rl.name}` : civil() ? `전 ${mTitle} · 예비역 ${rl.name}` : mTitle) : `${postLabel(postOf(rl.r))}${staff.branch ? ` · ${(BR[br] || BRANCHES.sea).n} 보직` : ""}`;
   const isMinView = !isCivView && !!career.minister;
   let h = `<div class="mi"><div class="mi-l">`
-    + `<div class="mi-por-w">${isAnyPres ? `<div class="mi-por minp">${presidentPortraitHTML(null, true)}</div>` : isCivView ? `<div class="mi-por civp">${face({ ...agedFace(cmdr.face, myGrade()), civ: true, bg: "#2b3446", live: "self-actor" }, 280)}${presMarkImg}</div>` : isMinView ? `<div class="mi-por minp">${ministerPortraitHTML(null, true)}</div>` : portraitHTML(career.finalUniform?.grade ?? rl.r, career.finalUniform)}</div><p class="uniform-caption">${usIsPotus() ? `${usPresTitle()} · The White House` : isAnyPres ? `대한민국 대통령 · ${escapeTitle(cmdr.name)}` : isMinView ? `${mTitle} · ${escapeTitle(cmdr.name)}` : career.finalUniform ? `${rankLabel(career.finalUniform.grade)} · ${postLabel(career.finalUniform.title)} · ${career.finalUniform.date}` : `${rankLabel(rl.r)} · ${postLabel(postOf(rl.r))} · ${careerDate(dd.week)}`}</p>${mySignHTML()}<button type="button" data-act="opensig" class="my-sign-btn">✍️ ${career.customSign ? "내 서명 수정" : "내 서명 만들기"}</button><div class="mi-card"><div><div class="mi-rk">${badge(rl.r, 22)}<b>${recRankTitle}</b></div><div class="mi-nm" style="display:flex;align-items:center;gap:6px">${cmdr.name}<button type="button" data-act="renamecmdr" title="이름 · 초상화 변경" style="padding:2px 7px;font-size:10.5px;border-radius:4px;background:rgba(255,255,255,.08);border:1px solid rgba(148,163,184,.35);color:#cbd5e1;cursor:pointer;font-weight:600">✏️ 변경</button></div><div class="mi-t">${recSubTitle}</div><div style="font-size:11px;color:#9fc5e2;margin-top:3px">임관 출신 · ${originBadgeLabel()}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button data-act="pvcomm" style="padding:4px 9px;font-size:11px;border-radius:4px;background:rgba(242,202,92,.14);border:1px solid rgba(242,202,92,.45);color:#ffe082;cursor:pointer;font-weight:700">🎖️ ${isUS() ? "초임 2LT 임관장" : "초임 소위 임관장"} · 선서문 보기</button><button data-act="pvlive" style="padding:4px 9px;font-size:11px;border-radius:4px;background:rgba(96,165,250,.16);border:1px solid rgba(96,165,250,.5);color:#bfdbfe;cursor:pointer;font-weight:700">🎭 내 캐릭터 라이브 모션 테스트</button></div></div></div>`
+    + `<div class="mi-por-w">${isAnyPres ? `<div class="mi-por minp">${presidentPortraitHTML(null, true)}</div>` : isCivView ? `<div class="mi-por civp">${face({ ...agedFace(cmdr.face, myGrade()), civ: true, bg: "#2b3446", live: "self-actor" }, 280)}${presMarkImg}</div>` : isMinView ? `<div class="mi-por minp">${ministerPortraitHTML(null, true)}</div>` : portraitHTML(career.finalUniform?.grade ?? rl.r, career.finalUniform)}</div><p class="uniform-caption">${usIsPotus() ? `${usPresTitle()} · The White House` : isAnyPres ? `대한민국 대통령 · ${escapeTitle(cmdr.name)}` : isMinView ? `${mTitle} · ${escapeTitle(cmdr.name)}` : career.finalUniform ? `${rankLabel(career.finalUniform.grade)} · ${postLabel(career.finalUniform.title)} · ${career.finalUniform.date}` : `${rankLabel(rl.r)} · ${postLabel(postOf(rl.r))} · ${careerDate(dd.week)}`}</p>${mySignHTML()}<button type="button" data-act="opensig" class="my-sign-btn">✍️ ${career.customSign ? "내 서명 수정" : "내 서명 만들기"}</button><div class="mi-card"><div><div class="mi-rk">${badge(rl.r, 22)}<b>${recRankTitle}</b></div><div class="mi-nm" style="display:flex;align-items:center;gap:6px">${cmdr.name}<button type="button" data-act="renamecmdr" title="이름 · 초상화 변경" style="padding:2px 7px;font-size:10.5px;border-radius:4px;background:rgba(255,255,255,.08);border:1px solid rgba(148,163,184,.35);color:#cbd5e1;cursor:pointer;font-weight:600">✏️ 변경</button></div><div class="mi-t">${recSubTitle}</div><div style="font-size:11px;color:#9fc5e2;margin-top:3px">임관 출신 · ${originBadgeLabel()}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button data-act="pvcomm" style="padding:4px 9px;font-size:11px;border-radius:4px;background:rgba(242,202,92,.14);border:1px solid rgba(242,202,92,.45);color:#ffe082;cursor:pointer;font-weight:700">🎖️ ${isUS() ? "초임 2LT 임관장" : isJP() ? `초임 ${rankLabel(0)} 임관장` : "초임 소위 임관장"} · 선서문 보기</button><button data-act="pvlive" style="padding:4px 9px;font-size:11px;border-radius:4px;background:rgba(96,165,250,.16);border:1px solid rgba(96,165,250,.5);color:#bfdbfe;cursor:pointer;font-weight:700">🎭 내 캐릭터 라이브 모션 테스트</button></div></div></div>`
     + cameoBannerHTML()
     + (isCivView || career.minister ? `<p class="mi-note">${usPotusOn() ? "O-1 임관에서 미합중국 대통령까지 — 집무실 탭에서 백악관 국정을 운영합니다" : usIsPotus() ? "미합중국 대통령 임기를 명예롭게 마쳤습니다" : !isUS() && potusOn() ? "소위 임관에서 대통령까지 — 집무실 탭에서 국정을 운영합니다" : !isUS() && isPotus() ? "대통령 임기를 마쳤습니다" : civil() ? `${mTitle} 임기를 마치고 민간인이 되었습니다` : `전역 후 ${mTitle}으로 임명되어 호봉·진급이 없습니다`}</p>` : `<div class="mi-bar"><span>${isUS() ? "다음 급여 단계" : "다음 호봉"}</span><div class="hbar"><i style="width:${Math.max(2, stepPct).toFixed(0)}%"></i></div></div><div class="mi-bar"><span>${rl.next ? `${rl.next} 진급` : "최고 계급"}</span><div class="hbar"><i style="width:${(rl.pct * 100).toFixed(0)}%;background:var(--gold)"></i></div><small>${rl.next ? `${fmt(rl.need - profile.xp)} XP 남음` : ""}</small></div>`)
     + ((isCivView || isMinView) && career.finalUniform ? `<details class="final-uniform"><summary>마지막 정복 초상 · ${postLabel(career.finalUniform.title)}</summary>${portraitHTML(career.finalUniform.grade, career.finalUniform)}</details>` : "")
@@ -2191,14 +2258,18 @@ function hqSummary(m) {
 }
 const SKINS = [["#f6d7c6", "#d9a48c", "#a46c58"], ["#efc4a8", "#c98f72", "#8f5a43"], ["#fbe3d4", "#e0b29e", "#a97a66"], ["#ecc59c", "#c18c5e", "#865733"], ["#d7a676", "#a5704a", "#6b4429"]];
 const HAIRS = ["#211a16", "#4a3626", "#6e5038", "#a8865a", "#8e8a84", "#d8d6d0"];
+const SKINS_JP = [["#f3dcc4", "#d2a888", "#98694d"], ["#ecd0b0", "#c99b76", "#8d5f40"], ["#f6e2cf", "#d8b090", "#9f7355"], ["#e6c19a", "#bd8a62", "#80532f"], ["#dbb48a", "#ad7d54", "#6f4a2e"]];
+const HAIRS_JP = ["#14100e", "#1c1613", "#2a211b", "#3a2e24", "#8e8a84", "#d8d6d0"];
+const skinSet = () => (isJP() ? SKINS_JP : SKINS), hairSet = () => (isJP() ? HAIRS_JP : HAIRS);
 const FACE_BG = ["#2b3446", "#2f3a33", "#3a3430", "#34303c", "#2c3a3e", "#3b3326"];
 /** 내 지휘관 초상 데이터 (명예의 전당 저장용) */
 globalThis.__myFace = () => { try { return agedFace(cmdr.face, myGrade()); } catch { return null; } };
 globalThis.__faceOf = (f, s = 96, seed = "") => (f && typeof f === "object" ? face({ ...f, n: f.n || seed, civ: true }, s) : globalThis.__face(seed || "장관", s, { age: 3 }));
 /** 가상 인물 초상 (모듈에서 사용): seed 문자열로 얼굴을 고정 */
 globalThis.__face = (seed, s = 48, { fem = false, glass = null, age = null } = {}) => { const n = [...String(seed)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), ag = age ?? 1 + (n % 3);
-  return face({ n: String(seed), skin: SKINS[n % 5], hair: HAIRS[ag >= 3 ? 4 + (n % 2) : n % 3], brow: HAIRS[ag >= 3 ? 4 : n % 3], age: ag, must: !fem && n % 7 === 0 ? "trim" : null, glass: glass ?? n % 3 === 0, fem, jaw: 0.94 + (n % 5) * 0.04, eye: 0.72, zoom: true, bg: FACE_BG[n % FACE_BG.length] }, s); };
-function staffFace(o, s) { const [sk, h, age, must, glass, jaw, fem, beard] = o.f, n = [...o.id].reduce((a, c) => a + c.charCodeAt(0), 0); return face({ n: o.nm, skin: SKINS[sk], hair: HAIRS[h], brow: HAIRS[Math.min(h, 4)], age, must, glass, fem: !!fem, jaw, beard, eye: o.nat === "kr" ? 0.72 : 1, zoom: true, bg: FACE_BG[n % FACE_BG.length] }, s); }
+  const SK = skinSet(), HR = hairSet();
+  return face({ n: String(seed), jp: isJP(), nose: isJP() ? "low" : undefined, skin: SK[n % 5], hair: HR[ag >= 3 ? 4 + (n % 2) : n % 3], brow: HR[ag >= 3 ? 4 : n % 3], age: ag, must: !fem && n % 7 === 0 ? "trim" : null, glass: glass ?? n % 3 === 0, fem, jaw: 0.94 + (n % 5) * 0.04, eye: isJP() ? 0.76 : 0.72, zoom: true, bg: FACE_BG[n % FACE_BG.length] }, s); };
+function staffFace(o, s) { const [sk, h, age, must, glass, jaw, fem, beard] = o.f, n = [...o.id].reduce((a, c) => a + c.charCodeAt(0), 0); return face({ n: o.nm, jp: isJP(), nose: isJP() ? "low" : undefined, skin: skinSet()[sk], hair: hairSet()[h], brow: hairSet()[Math.min(h, 4)], age, must, glass, fem: !!fem, jaw, beard, eye: isJP() ? 0.76 : o.nat === "kr" ? 0.72 : 1, zoom: true, bg: FACE_BG[n % FACE_BG.length] }, s); }
 /* support arms on the chart: marines run the boarding raids, the air force flies the C-130H strikes (titles 소위 → 소장) */
 const JOINT = {
   mar: ["해병 소대장", "해병 선임소대장", "해병 중대장", "상륙대대 작전과장", "상륙대대장", "상륙연대장", "해병 상륙여단장", "해병사단장"],
@@ -2252,7 +2323,8 @@ function marshalCardHTML(g) {
 }
 let retireArm = false;
 let lastBossQuote = "", lastRivalQuote = "", dutyFocusKey = null, lastDutyBanner = null;
-function tierAuthHTML(g) {
+const tierAuthHTML = (g) => nt(tierAuthRaw(g));
+function tierAuthRaw(g) {
   if (g <= 2) return `<div class="mn-card" style="padding:8px 12px;border-left:3px solid #72ace8"><b>⚡ 위관 권한 (소위~대위)</b><small style="display:block;color:#b8d4e6">현장 실무 지휘 · 현 계급 복무 기간과 경험치·평정 횟수 조건을 채우면 진급심사를 받습니다.</small></div>`;
   if (g <= 5) return `<div class="mn-card" style="padding:8px 12px;border-left:3px solid #f2ca5c"><b>📋 영관 권한 해금 (소령~대령)</b><small style="display:block;color:#e4d9b5">부대 운영 · 공통 융합 트랙 전과 가능 · 진급 심사에서 주요 보직 경력과 평정이 크게 작용합니다.</small></div>`;
   return `<div class="mn-card" style="padding:8px 12px;border-left:3px solid #ff9b5e"><b>⭐ 장성 권한 해금 (준장~대장)</b><small style="display:block;color:#f0cbb4">사령부 참모 인사권 · 합동 워룸 개입 · 대장 도달 시 국방부장관 임명 및 원수 특별진급 도전 가능.</small></div>`;
@@ -2808,8 +2880,8 @@ function renderHQ() {
   }
   const admBox = adm ? `<div class="hq-adm">관리자 모드 — 조직도의 아무 자리나 누르면 그 자리에서 사령부를 봅니다${staff.adminPost ? ` <button data-take="reset">내 실제 계급으로</button>` : ""}</div>` : `<div class="hq-adm in"><input id="hqAdmin" type="password" maxlength="32" placeholder="관리자 코드" autocomplete="off"><button data-act="hqadmin">적용</button></div>`;
   const brObj = BR[normBranch(br)] || BR.sea, svObj = SV[svk] || SV.navy;
-  $("#hqP").innerHTML = `<div class="hq-head"><div><h3>${svObj.icon} ${svObj.n} 지휘 계통 · 사령부</h3><p>군종·합참 전체 지휘 계통과 내 보직·동기 보직 현황을 한눈에 확인합니다.</p><div class="hq-tog"><button data-hqv="duty">‹ 장교 복무 데스크</button><b>지휘 계통도</b>${career.minister ? `<button data-hqv="min" class="go">국방부 집무실 ›</button>` : ""}</div><div class="hq-me">내 보직 <b>${svObj.n} · ${postLabel(brObj.n)}</b> · ${postLabel(myPost)} · 보너스 ${brObj.bonus}${myGrade() === 0 || adm ? ` <button data-rebranch="1">군종·병과 변경</button>` : ""}</div>${admBox}</div></div>`
-    + `<div class="hq-grid">${grid}</div><div class="hq-legend"><span class="l cm">지휘</span><span class="l sf">참모</span><span class="l jt">국방부·합참 계선</span><span class="l" style="border-color:#72ace8;color:#b8ddff">${isUS() ? "Classmate (동기)" : "임관 동기"}</span></div>`;
+  $("#hqP").innerHTML = `<div class="hq-head"><div><h3>${svObj.icon} ${svObj.n} 지휘 계통 · 사령부</h3><p>${nt("군종·합참 전체 지휘 계통과 내 보직·동기 보직 현황을 한눈에 확인합니다.")}</p><div class="hq-tog"><button data-hqv="duty">‹ 장교 복무 데스크</button><b>지휘 계통도</b>${career.minister ? `<button data-hqv="min" class="go">국방부 집무실 ›</button>` : ""}</div><div class="hq-me">내 보직 <b>${svObj.n} · ${postLabel(brObj.n)}</b> · ${postLabel(myPost)} · 보너스 ${brObj.bonus}${myGrade() === 0 || adm ? ` <button data-rebranch="1">군종·병과 변경</button>` : ""}</div>${admBox}</div></div>`
+    + `<div class="hq-grid">${grid}</div><div class="hq-legend"><span class="l cm">지휘</span><span class="l sf">참모</span><span class="l jt">${nt("국방부·합참 계선")}</span><span class="l" style="border-color:#72ace8;color:#b8ddff">${isUS() ? "Classmate (동기)" : "임관 동기"}</span></div>`;
   requestAnimationFrame(drawHQLines);
 }
 /** Org chart connectors, drawn over the grid from the laid-out boxes: [from, to, kind]. */
@@ -4355,7 +4427,7 @@ function tenureXp(g, status) {
   if (!hi || cur >= hi) return 0;
   const w = weeksOf(g), need = needWeeks(), nearLimit = status?.remaining != null && status.remaining <= 24;
   let gain = Math.ceil((hi - lo) / (easy.on ? 5 : 14));
-  if (w >= need && (easy.on || w >= need + 2 || nearLimit)) gain = hi - cur; /* 쉬운 모드: 최소 복무만 채우면 경험치는 바로 보정 */
+  if (w >= need && (easy.on || g >= 6 || w >= need + 2 || nearLimit)) gain = hi - cur; /* 장성(준장~)은 최소 복무(2년)만 채우면 경험치 보정 — 계급정년 6·6·4년 안에 연속 진급 가능 */ /* 쉬운 모드: 최소 복무만 채우면 경험치는 바로 보정 */
   gain = Math.min(gain, hi - cur);
   profile.xp = cur + gain; saveProfile();
   return gain;

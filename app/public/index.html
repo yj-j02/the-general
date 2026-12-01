@@ -1173,6 +1173,23 @@ body.us-nat .rec-tab.on { background:rgba(93,168,232,.22); border-color:#6cb6f5;
 .th-lang button { font:700 11px "Noto Sans KR",sans-serif; padding:4px 9px; border-radius:999px; background:rgba(148,163,184,.12); border:1px solid rgba(148,163,184,.35); color:#e2e8f0; cursor:pointer; }
 .th-lang button.on { background:rgba(251,191,36,.22); border-color:rgba(251,191,36,.7); color:#fde68a; }
 .nat-sw button.on { background:rgba(242,202,92,.22); color:#ffe79e; box-shadow:inset 0 0 0 1px rgba(242,202,92,.55); }
+/* 영어·일본어: 긴 라벨 때문에 상단바·표가 깨지지 않도록 */
+html:not([lang="ko"]) #topbar { gap:8px; padding:0 14px; }
+html:not([lang="ko"]) #topbar .logo { font-size:22px; letter-spacing:.08em; }
+html:not([lang="ko"]) #topbar nav { margin-left:4px; min-width:0; flex:1 1 auto; overflow-x:auto; scrollbar-width:none; }
+html:not([lang="ko"]) #topbar nav::-webkit-scrollbar { display:none; }
+html:not([lang="ko"]) .tab { font-size:13.5px; padding:0 9px; flex:none; font-family:"Noto Sans KR","Noto Sans JP",sans-serif; font-weight:800; }
+html:not([lang="ko"]) .nat-sw { margin-left:0; flex:none; }
+html:not([lang="ko"]) .nat-sw button { padding:4px 7px; font-size:11px; }
+html:not([lang="ko"]) .tb-right { flex:none; }
+html:not([lang="ko"]) #voQuickBtn { padding:4px 7px !important; margin-right:4px !important; }
+html:not([lang="ko"]) #onlineBadge { padding:4px 7px !important; margin-right:4px !important; }
+html:not([lang="ko"]) .hq-post b { white-space:normal; overflow:visible; text-overflow:clip; line-height:1.25; overflow-wrap:anywhere; }
+html:not([lang="ko"]) .hq-post span { flex-wrap:wrap; }
+html:not([lang="ko"]) .hq-ch { font-size:11.5px; line-height:1.25; overflow-wrap:anywhere; }
+html:not([lang="ko"]) .hq-cell .hq-post, html:not([lang="ko"]) .hq-cell .hq-node, html:not([lang="ko"]) .hq-cell .hq-mine { max-width:none; }
+html:not([lang="ko"]) .pk, html:not([lang="ko"]) .cr, html:not([lang="ko"]) .mi-st, html:not([lang="ko"]) .mi-bar { overflow-wrap:anywhere; }
+html:not([lang="ko"]) button, html:not([lang="ko"]) .tab { overflow-wrap:anywhere; }
 .us-tiles { display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:3px; margin-top:6px; }
 .us-st { border:1px solid rgba(160,195,220,.28); border-radius:4px; padding:4px 2px; color:#eef5fb; cursor:pointer; display:flex; flex-direction:column; align-items:center; font:700 10.5px/1.15 "Noto Sans KR",sans-serif; transition:transform .1s,border-color .12s; }
 .us-st:hover:not(:disabled) { transform:scale(1.06); border-color:#ffd166; z-index:2; }
