@@ -194,6 +194,25 @@ const ATTRS = ["title", "aria-label", "placeholder"];
 const orig = new WeakMap(); /* node → {text, applied} */
 const origAttr = new WeakMap(); /* element → {attr:{text,applied}} */
 const RULES_SORTED = RULES.map((r, i) => [r, i]).sort((a, b) => b[0][0].source.length - a[0][0].source.length || a[1] - b[1]).map((x) => x[0]);
+/* 자위대 모드: 화면에 남은 한국군 용어(계급·기관명)를 자위대 용어로 바꿔 보여준다. 클라이언트가 현재 국가·군종을 알려준다. */
+let jpCtx = null;
+export function setJpContext(fn) { jpCtx = fn; }
+export function refreshI18n() { if (typeof document !== "undefined" && document.body) retranslateAll(); }
+const jpActive = () => { try { return !!jpCtx?.().jp; } catch { return false; } };
+const JP_TX = [
+  [/육군3사관학교/g, "부내 선발 간부후보생 과정"], [/학사장교·사관후보생/g, "일반 간부후보생"], [/학사장교/g, "일반 간부후보생"], [/사관학교/g, "방위대학교"],
+  [/국방부장관/g, "방위대신"], [/국방부/g, "방위성"], [/합참의장/g, "통합막료장"], [/합참/g, "통합막료감부"], [/청와대/g, "총리관저"], [/대통령/g, "총리"],
+  [/한미연합/g, "미일 공동"], [/한미/g, "미일"], [/육군/g, "육상자위대"], [/해군/g, "해상자위대"], [/공군/g, "항공자위대"], [/국군/g, "자위대"], [/대한민국/g, "일본"],
+];
+const JP_RANK_WORDS = [[/소위/g, 0], [/중위/g, 1], [/대위/g, 2], [/소령/g, 3], [/중령/g, 4], [/대령/g, 5], [/준장/g, 6], [/소장(?![가-힣])/g, 7], [/중장/g, 8], [/(?<![소중대연여사군단분])대장/g, 9]];
+function jpSwap(t) {
+  if (!jpActive() || !/[가-힣]/.test(t)) return t;
+  let svc = "army"; try { svc = jpCtx().svc || "army"; } catch {}
+  let out = t;
+  for (const [re, to] of JP_TX) out = out.replace(re, to);
+  for (const [re, g] of JP_RANK_WORDS) out = out.replace(re, () => jpRankName(g, svc));
+  return out;
+}
 const ruleCache = new Map();
 function ruleText(t) {
   if (!/[가-힣]/.test(t) || t.length > 140) return null;
@@ -209,15 +228,19 @@ function trText(s) {
   const t = s.trim();
   if (!t) return null;
   const hit = REV.get(t);
-  if (!hit) return lang === "ko" ? null : ruleText(t);
-  return lang === "en" ? hit[0] : lang === "ja" ? hit[1] : null;
+  if (lang === "ko") { const sw0 = jpSwap(t); return sw0 !== t ? sw0 : null; }
+  if (hit) return lang === "en" ? hit[0] : hit[1];
+  const sw = jpSwap(t);
+  const hit2 = sw !== t ? REV.get(sw) : null;
+  if (hit2) return lang === "en" ? hit2[0] : hit2[1];
+  return ruleText(sw) || (sw !== t ? sw : null);
 }
 function applyNode(n) {
   if (n.nodeType === 3) {
     let o = orig.get(n);
     const cur = n.nodeValue;
     if (!o || (cur !== o.applied && cur !== o.text)) o = { text: cur, applied: cur };
-    const tr = lang === "ko" ? null : trText(o.text);
+    const tr = trText(o.text);
     const next = tr ? o.text.replace(o.text.trim(), tr) : o.text;
     if (next !== cur) { n.nodeValue = next; }
     o.applied = next; orig.set(n, o);
@@ -232,7 +255,7 @@ function applyNode(n) {
     const cur = n.getAttribute(a);
     let o = rec[a];
     if (!o || (cur !== o.applied && cur !== o.text)) o = { text: cur, applied: cur };
-    const tr = lang === "ko" ? null : trText(o.text);
+    const tr = trText(o.text);
     const next = tr ? o.text.replace(o.text.trim(), tr) : o.text;
     if (next !== cur) n.setAttribute(a, next);
     o.applied = next; rec[a] = o; origAttr.set(n, rec);
@@ -245,12 +268,12 @@ export function installDomI18n() {
   if (observer || typeof MutationObserver === "undefined") return;
   document.documentElement.lang = lang;
   observer = new MutationObserver((muts) => {
-    if (lang === "ko" || pending) return;
+    if ((lang === "ko" && !jpActive()) || pending) return;
     pending = true;
     queueMicrotask(() => { pending = false; observer.disconnect(); for (const m of muts) { if (m.type === "childList") m.addedNodes.forEach(applyNode); else if (m.target) applyNode(m.target); } observer.observe(document.body, { subtree: true, childList: true, characterData: true }); });
   });
   observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-  if (lang !== "ko") retranslateAll();
+  if (lang !== "ko" || jpActive()) retranslateAll();
 }
 /** 코드에서 사전 문구를 직접 번역해서 쓸 때 */
 export const tr = (ko) => { const h = REV.get(ko); return !h || lang === "ko" ? ko : lang === "en" ? h[0] : h[1]; };
