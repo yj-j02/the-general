@@ -25,7 +25,7 @@ const note = (P, t) => { (P.log ??= []).unshift(t); P.log = P.log.slice(0, 24); 
 /** 민간인 단계 시작 — 장관 기록을 이어받는다 */
 export function presStart(name) {
   const m = minState(), T = m?.term || { avg: 55, l5: 1, rate: 80, ok: false };
-  const P = { stage: "pro", turn: 0, name, fame: clamp(32 + (T.avg - 55) + (T.ok ? 8 : 0), 15, 70), money: 120, org: 30, hp: 100, trust: 40 + T.l5 * 5,
+  const P = { stage: "pro", turn: 0, name, fame: clamp(32 + (T.avg - 55) + (T.ok ? 8 : 0) + (T.early ? 6 : 0), 15, 70), money: 120, org: 30, hp: 100, trust: 40 + T.l5 * 5,
     g: { sec: clamp(50 + (T.rate - 80) * 0.5, 35, 70), eco: 50, youth: 50, mid: 50, old: 50 }, r: Object.fromEntries(Object.keys(REG).map((k) => [k, 50])),
     pl: { sec: 0, eco: 0, wel: 0, youth: 0, bal: 0 }, picks: m?.picks || {}, serviceDecision: representativeDecision(dutyState()), flags: {}, log: [], poll: [], docket: [], seen: [], debates: [], term: T };
   note(P, "국방부장관 임기를 마치고 민간인이 되었습니다."); save(P); return P;

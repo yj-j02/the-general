@@ -8,6 +8,7 @@ import { staff, normBranch, serviceOf, isUS } from "./staff.js";
 import { usNpcName } from "./us-ranks.js";
 import { unlockEnding } from "./endings.js";
 import { emergencyAlert } from "./alert.js";
+import { krMinisterStories, PRES_OFFER_WEEK, PRES_RUMOR_WEEK } from "./kr-minister-stories.js";
 // 모든 수치는 게임용 값이다 (실제 국방 예산·제원이 아님).
 const MK = "steeltide:mod", HK = "steeltide:hall", LK = "steeltide:legacy";
 export const TERM = 36;
@@ -35,7 +36,8 @@ const progName = (k) => (isUS() ? US_PROGS_N[k] || PROGS[k]?.n : PROGS[k]?.n);
 const cmdrDisp = (c, k) => (isUS() ? usNpcName(c.name + k) : c.name);
 const pick = (a) => a[(Math.random() * a.length) | 0];
 
-const { DOCTRINES, PROGS, AREAS, FLEETS, LVN, SUR, DOCKET, REINF, LVK, THREAT, GIV } = ministryContent(fx, chain, note);
+const { DOCTRINES, PROGS, AREAS, FLEETS, LVN, SUR, DOCKET: DOCKET_BASE, REINF, LVK, THREAT, GIV } = ministryContent(fx, chain, note);
+const DOCKET = [...DOCKET_BASE, ...krMinisterStories(fx, chain, note)];
 export { DOCTRINES, PROGS, AREAS };
 
 function chain(m, id, weeks) { (m.queue ??= []).push({ id, week: m.week + weeks }); }
@@ -135,6 +137,10 @@ function newWeek(m, first) {
   const n = first ? 1 : Math.random() < 0.55 ? 2 : 1;
   m.docket = due.slice(0, 2);
   while (m.docket.length < n && pool.length) { const id = pool.splice((Math.random() * pool.length) | 0, 1)[0]; if (!m.docket.includes(id)) m.docket.push(id); }
+  if (!isUS() && !first) { /* 한국편: 12주차 차기 주자 거론 → 18주차 대통령 출마 제안 */
+    if (m.week === PRES_RUMOR_WEEK && !seen.kms_rumor) m.docket.unshift("kms_rumor");
+    if (m.week === PRES_OFFER_WEEK && !seen.kms_offer) m.docket.unshift("kms_offer");
+  }
   for (const id of m.docket) seen[id] = m.week;
 }
 
@@ -200,12 +206,12 @@ function endWeek(m) {
   newWeek(m);
 }
 
-function termEnd(m) {
+function termEnd(m, early = false) {
   const avg = Math.round(m.sup.reduce((a, b) => a + b, 0) / Math.max(1, m.sup.length));
   const l5 = Object.values(m.prog).filter((v) => v >= 5).length;
   const rate = Math.round((m.wins / Math.max(1, m.fights)) * 100);
-  const ok = avg >= 60 && l5 >= 2 && rate >= 80;
-  m.retired = true; m.term = { avg, l5, rate, ok };
+  const ok = !early && avg >= 60 && l5 >= 2 && rate >= 80;
+  m.retired = true; m.term = { avg, l5, rate, ok, early, weeks: m.week };
   const H = hall();
   H.unshift({ name: m.name, nat: isUS() ? "us" : "kr", gen: (legacy()?.gen || 1), at: new Date().toISOString().slice(0, 10), avg, l5, rate, ok, doctrine: m.doctrine ? DOCTRINES[m.doctrine].n : "—", prog: { ...m.prog }, face: globalThis.__myFace?.() || null, start: m.started || null });
   wr(hallKey(), H.slice(0, 40));
@@ -373,11 +379,11 @@ export function galleryHTML() {
 
 export function retireCuts(m) {
   const T = m.term || {}, ok = T.ok, us = isUS(), best = Object.entries(PROGS).filter(([k]) => (m.prog[k] || 0) >= 5).map(([, P]) => P.n);
-  const stat = `<h4>${ok ? "명예 퇴임" : "임기 종료"}</h4><div><span>평균 국정 지지율</span><b class="${T.avg >= 60 ? "g" : "r"}">${T.avg}</b></div><div><span>LV5 방위력 개선 사업</span><b class="${T.l5 >= 2 ? "g" : "r"}">${T.l5}개</b></div><div><span>다영역 위기 방어율</span><b class="${T.rate >= 80 ? "g" : "r"}">${T.rate}%</b></div><div><span>남긴 국방 예산</span><b>${won(m.budget)}</b></div>`;
+  const early = !!T.early, stat = `<h4>${ok ? "명예 퇴임" : early ? "임기 중 사퇴" : "임기 종료"}</h4><div><span>평균 국정 지지율</span><b class="${T.avg >= 60 ? "g" : "r"}">${T.avg}</b></div><div><span>LV5 방위력 개선 사업</span><b class="${T.l5 >= 2 ? "g" : "r"}">${T.l5}개</b></div><div><span>다영역 위기 방어율</span><b class="${T.rate >= 80 ? "g" : "r"}">${T.rate}%</b></div><div><span>남긴 국방 예산</span><b>${won(m.budget)}</b></div>`;
   return [
-    { img: "office", f: [0.55, 0.62, 1.1], to: [0.5, 0.5, 1.02], who: "", text: `${TERM}주의 ${us ? "펜타곤 " : ""}임기가 끝났습니다. 결재판에는 더 이상 올라올 서류가 없습니다.` },
+    { img: "office", f: [0.55, 0.62, 1.1], to: [0.5, 0.5, 1.02], who: "", text: early ? `${T.weeks || m.week}주차, 임기 ${TERM}주의 절반에서 장관직을 내려놓습니다. 여야 지도부의 제안을 받아들여 대통령 선거에 도전하기로 했습니다.` : `${TERM}주의 ${us ? "펜타곤 " : ""}임기가 끝났습니다. 결재판에는 더 이상 올라올 서류가 없습니다.` },
     { img: "war_room", f: [0.5, 0.42, 1.12], who: us ? "미 합참의장 (CJCS)" : "합참의장", text: `장관님, 마지막 상황 보고입니다. 임기 중 3군 통합 위기 방어율은 ${T.rate}%였습니다.` },
-    { img: "press_minister", f: [0.53, 0.36, 1.7], flash: 4, who: us ? `SecDef ${m.name}` : `장관 ${m.name}`, text: ok ? "국민 여러분이 보내 주신 신뢰 덕분에 맡은 임무를 마칠 수 있었습니다. 육·해·공 장병들에게 감사드립니다." : "부족한 점이 많았습니다. 남은 과제는 후임 장관이 잘 이어 갈 것이라 믿습니다." },
+    { img: "press_minister", f: [0.53, 0.36, 1.7], flash: 4, who: us ? `SecDef ${m.name}` : `장관 ${m.name}`, text: early ? "중도에 자리를 떠나게 되어 장병 여러분께 송구합니다. 맡은 일은 후임 장관이 이어 갈 것입니다. 이제 국민 앞에 다시 서겠습니다." : ok ? "국민 여러분이 보내 주신 신뢰 덕분에 맡은 임무를 마칠 수 있었습니다. 육·해·공 장병들에게 감사드립니다." : "부족한 점이 많았습니다. 남은 과제는 후임 장관이 잘 이어 갈 것이라 믿습니다." },
     { img: "ceremony", f: [0.36, 0.68, 1.6], to: [0.5, 0.55, 1.05], who: us ? "의전관 (Pentagon)" : "사회자", text: `지금부터 ${m.name} ${us ? "미 국방장관(SecDef)" : "국방부장관"} 이임식을 거행하겠습니다.${best.length ? ` 재임 중 ${best.join("·")} 사업을 완성했습니다.` : ""}`, card: stat },
     { img: "ceremony", f: [0.62, 0.62, 1.15], to: [0.5, 0.45, 1.02], flash: 2, who: "", text: ok ? "19발의 예포가 울리고, 도열한 3군 의장대가 마지막 경례를 올립니다. 당신의 이름이 명예의 전당에 올랐습니다." : "도열한 장병들이 마지막 경례를 올립니다. 당신의 이름이 역대 장관 기록에 남았습니다." },
     { img: "office", f: [0.3, 0.45, 1.2], to: [0.5, 0.5, 1.02], who: "", text: "제복도, 직함도 내려놓았습니다. 이제 당신은 민간인입니다.", cls: "a" },
@@ -386,11 +392,11 @@ export function retireCuts(m) {
 
 function retiredHTML(m) {
   const T = m.term, H = hall(), us = isUS();
-  return `<div class="mn"><div class="mn-ret"><div class="mn-card big"><h3>${T.ok ? "명예 퇴임" : "임기 종료"}</h3><p>${us ? `SecDef ${m.name}` : `${m.name} 장관`} · ${TERM}주 임기</p>
+  return `<div class="mn"><div class="mn-ret"><div class="mn-card big"><h3>${T.ok ? "명예 퇴임" : T.early ? "임기 중 사퇴" : "임기 종료"}</h3><p>${us ? `SecDef ${m.name}` : `${m.name} 장관`} · ${TERM}주 임기</p>
     <div class="kv"><span>평균 국정 지지율</span><b class="${T.avg >= 60 ? "g" : "r"}">${T.avg} / 60</b></div><div class="kv"><span>LV5 방위력 개선 사업</span><b class="${T.l5 >= 2 ? "g" : "r"}">${T.l5} / 2</b></div><div class="kv"><span>다영역 위기 방어율</span><b class="${T.rate >= 80 ? "g" : "r"}">${T.rate}% / 80%</b></div>
-    <p>${T.ok ? "임기 목표를 모두 달성했습니다. 2회차를 시작하면 특전이 주어집니다: 명예 약장(화력 +10%·초반 봉급 +50%), 완성 사업 1개 LV3 계승, 원수 승진 30% 단축." : "임기 목표를 다 이루지 못했습니다. 2회차를 시작할 수 있지만 특전은 없습니다."}</p>
+    <p>${T.early ? `임기 ${TERM}주 중 ${T.weeks || m.week}주차에 대통령 선거 출마를 위해 사퇴했습니다. 임기 목표는 평가하지 않으며 2회차 특전은 없습니다.` : T.ok ? "임기 목표를 모두 달성했습니다. 2회차를 시작하면 특전이 주어집니다: 명예 약장(화력 +10%·초반 봉급 +50%), 완성 사업 1개 LV3 계승, 원수 승진 30% 단축." : "임기 목표를 다 이루지 못했습니다. 2회차를 시작할 수 있지만 특전은 없습니다."}</p>
     ${T.ok ? `<div class="mn-h">계승할 사업 (LV3로 시작)</div><div class="rf">${Object.entries(PROGS).filter(([k]) => (m.prog[k] || 0) >= 5).map(([k, P]) => `<button data-min="inh:${k}" class="${m.inh === k ? "on" : ""}">${P.n}</button>`).join("")}</div>` : ""}
-    ${us ? `<button class="mn-pres" data-uspres="start"><b>🇺🇸 다음 장 · 미국 대통령 선거 출마 (538 선거인단) ›</b><small>펜타곤 국방장관 경력을 바탕으로 백악관에 도전합니다.</small></button>` : `<button class="mn-pres" data-pres="start"><b>다음 장 · 대통령 출마 ›</b><small>민간인이 된 당신에게 정당들이 접촉해 오기 시작했습니다.</small></button>`}<button data-min="replay" class="mn-rp">🎬 이임식 다시 보기</button>
+    ${us ? `<button class="mn-pres" data-uspres="start"><b>🇺🇸 다음 장 · 미국 대통령 선거 출마 (538 선거인단) ›</b><small>펜타곤 국방장관 경력을 바탕으로 백악관에 도전합니다.</small></button>` : `<button class="mn-pres" data-pres="start"><b>다음 장 · 대통령 출마 ›</b><small>${T.early ? "여야 양쪽의 출마 제안을 받아들였습니다. 정당과 출마 선언을 준비합니다." : "민간인이 된 당신에게 정당들이 접촉해 오기 시작했습니다."}</small></button>`}<button data-min="replay" class="mn-rp">🎬 이임식 다시 보기</button>
     <button class="mn-go" data-chron="card" style="margin:6px 0">🪪 ${us ? "임기 기록 카드 저장" : "장관 임기 인사기록 카드 저장"}</button>
     <button class="mn-ng ${ngArm ? "arm" : ""}" data-min="ng">${ngArm ? "한 번 더 누르면 커리어·함정·기록이 초기화되고 소위로 다시 시작합니다" : "2회차 시작 (소위부터)"}</button><small>명예의 전당·설정·지휘관 이름은 그대로 남습니다. 이 버튼을 누르지 않으면 지금 커리어로 계속 플레이할 수 있습니다.</small></div>
     <div class="mn-card"><div class="mn-h">${us ? "🇺🇸 역대 미 국방장관 명예의 전당" : "🇰🇷 역대 대한민국 국방부장관 명예의 전당"} <button class="mn-tg on" data-min="gal">🖼 초상 갤러리</button></div>${H.map((h) => `<div class="hl ${h.ok ? "ok" : ""}"><b>${h.ok ? "★ " : ""}${h.name}</b><span>${h.gen}회차 · ${h.at}</span><small>지지율 ${h.avg} · LV5 ${h.l5}개 · 방어율 ${h.rate}% · 교리 ${h.doctrine}</small></div>`).join("") || "<small>기록 없음</small>"}</div></div></div>`;
@@ -410,7 +416,9 @@ export function minClick(a) {
   if (a.startsWith("scene:")) { const id = a.slice(6), d = DK(id); if (!d || !m.docket.includes(id)) return {}; const meta = d[4] || {}, press = meta.sc === "press";
     const Q = { who: press ? `${["한빛", "동해", "서울", "새벽", "중앙"][m.week % 5]}일보 기자` : `국방위원 (${["여당", "야당"][m.week % 2]})`, q: d[2], opts: d[3].map(([n, e]) => [n, e, `${n} — 이것이 국방부의 입장입니다.`]) };
     return { scene: { kind: press ? "press" : "assembly", title: d[1], id, questions: [Q] } }; }
-  if (a.startsWith("dk:")) { const [, id, i] = a.split(":"), d = DK(id), o = d?.[3][+i]; if (!o || !m.docket.includes(id)) return {}; o[2](m); (m.picks ??= {})[id] = +i; m.support = clamp(m.support, 0, 100); m.docket = m.docket.filter((x) => x !== id); note(m, `결재 「${d[1]}」 — ${o[0]}`); save(m); return { redraw: true, toast: `결재 — ${o[0]}` }; }
+  if (a.startsWith("dk:")) { const [, id, i] = a.split(":"), d = DK(id), o = d?.[3][+i]; if (!o || !m.docket.includes(id)) return {}; o[2](m); (m.picks ??= {})[id] = +i; m.support = clamp(m.support, 0, 100); m.docket = m.docket.filter((x) => x !== id); note(m, `결재 「${d[1]}」 — ${o[0]}`);
+    if (m.resignEarly && !m.retired) { m.resignEarly = false; m.docket = []; termEnd(m, true); save(m); return { redraw: true, retire: retireCuts(m), toast: "장관직 사퇴 — 대통령 선거 준비" }; }
+    save(m); return { redraw: true, toast: `결재 — ${o[0]}` }; }
   if (a.startsWith("pg:")) { const k = a.slice(3), L = m.prog[k] || 0; if (L >= 5) return {}; const c = progCost(m, k, L); if (m.budget < c) return { toast: "예산이 부족합니다" }; m.budget -= c; m.prog[k] = L + 1; note(m, `${PROGS[k].n} LV${L + 1} 완료 (−${won(c)})`); save(m); return { redraw: true, toast: `${PROGS[k].n} LV${L + 1} — ${PROGS[k].lv[L][1]}` }; }
   if (a.startsWith("rf:")) { const [, k, r] = a.split(":"), W = m.war.areas[k]; if (!W) return {}; W.reinf = W.reinf === r ? null : r; save(m); return { redraw: true }; }
   if (a.startsWith("swap:")) { const k = a.slice(5); if (m.budget < 1200) return { toast: "예산이 부족합니다 (1,200억 필요)" }; m.budget -= 1200; m.cmdr[k] = { name: `${pick(SUR)}${pick(GIV)}`, st: 66 + ((Math.random() * 28) | 0) }; note(m, `사령부 인사 교체 — ${m.cmdr[k].name} 중장 임명 (지휘 ${m.cmdr[k].st})`); save(m); return { redraw: true, toast: `${m.cmdr[k].name} 중장 임명 (지휘 ${m.cmdr[k].st})` }; }
