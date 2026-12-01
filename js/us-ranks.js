@@ -1,5 +1,6 @@
 import { careerStorage } from "./characters.js";
 import { ECON_RANKS } from "./shop.js";
+import { getLang, krRankName } from "./lang.js";
 // U.S. Armed Forces 3-Service Rank System, Authentic Insignia SVGs, Official English Billets, Org Charts & Discharge Endings.
 // Pay grades O-1 (0) through O-10 (9) + Special 5-Star O-11 (10).
 
@@ -39,16 +40,11 @@ export const US_RANK_FULL = {
   ],
 };
 
-const rankLanguageKey = "steeltide:us-rank-language";
-let rankLanguage = "en";
-try { if (careerStorage.getItem(rankLanguageKey) === "ko") rankLanguage = "ko"; } catch {}
-export const koreanUsRanks = () => rankLanguage === "ko";
-export function toggleUsRankLanguage() {
-  rankLanguage = koreanUsRanks() ? "en" : "ko";
-  try { careerStorage.setItem(rankLanguageKey, rankLanguage); } catch {}
-}
-export const usRankName = (g, svc = "navy") => (koreanUsRanks() ? ECON_RANKS : US_RANKS[svc] || US_RANKS.army)[Math.max(0, Math.min(10, g))];
-export const usRankFull = (g, svc = "navy") => (koreanUsRanks() ? ECON_RANKS : US_RANK_FULL[svc] || US_RANK_FULL.army)[Math.max(0, Math.min(10, g))];
+/* 언어는 js/lang.js의 전체 언어 설정(한국어·English·日本語)을 따른다 */
+export const koreanUsRanks = () => getLang() === "ko";
+export function toggleUsRankLanguage() {}
+export const usRankName = (g, svc = "navy") => (getLang() === "en" ? (US_RANKS[svc] || US_RANKS.army)[Math.max(0, Math.min(10, g))] : krRankName(g));
+export const usRankFull = (g, svc = "navy") => (getLang() === "en" ? (US_RANK_FULL[svc] || US_RANK_FULL.army)[Math.max(0, Math.min(10, g))] : krRankName(g));
 
 /** Authentic U.S. military officer rank insignia SVG (O-1 Gold Bar → O-11 5-Star Pentagon Ring). */
 export function insigniaUS(r, size = 24) {

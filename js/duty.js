@@ -2,8 +2,10 @@ import { careerStorage } from "./characters.js";
 import { careerDate } from "./service-calendar.js";
 import { openingDuty, openingEvent } from "./army-opening.js";
 // 3군 장교 커리어 성장기 (소위 → 대장): 주간 직무·훈련 결재, 계급장 성장 시각화, 위기 3대 대응(위임 / FM 작전 / 3D 직접 개입).
-import { SERVICES, BRANCHES, normBranch, serviceOf, careerTitle, staff, isUS, curFlagPosts, curBranches } from "./staff.js";
+import { SERVICES, BRANCHES, normBranch, serviceOf, careerTitle, staff, isUS, isJP, curFlagPosts, curBranches } from "./staff.js";
 import { usNpcName } from "./us-ranks.js";
+import { jpRankName } from "./lang.js";
+import { JP_EVENTS, JP_CRISES, jpNpcName } from "./jp-data.js";
 import { recordEval, evalOf, board, FOCUS, letter, addRankWeek, weeksOf, minWeeks } from "./service.js";
 import { career, saveCareer, awardMedals } from "./career.js";
 import { ngBonuses } from "./endings.js";
@@ -312,9 +314,10 @@ function mkRivals(svc, existing = []) {
   const out = [...existing];
   while (out.length < 5) {
     const idx = out.length;
-    let nm = pick(SUR) + pick(GIV);
-    for (let k = 0; k < 20 && used.has(nm); k++) nm = pick(SUR) + pick(GIV);
-    if (used.has(nm)) nm = `한민수${idx + 1}`;
+    const mkNm = () => (isJP() ? jpNpcName(`${Math.random()}${idx}`) : pick(SUR) + pick(GIV));
+    let nm = mkNm();
+    for (let k = 0; k < 20 && used.has(nm); k++) nm = mkNm();
+    if (used.has(nm)) nm = isJP() ? `山田 ${idx + 1}` : `한민수${idx + 1}`;
     used.add(nm);
     const arch = RIVAL_ARCHETYPES[idx % RIVAL_ARCHETYPES.length];
     const br = brs[idx % Math.max(1, brs.length)] || "sea";
@@ -326,7 +329,7 @@ export function dutyState() {
   let d = rd(DK, null);
   if (!d) {
     const ng = ngBonuses();
-    d = { saveVersion: 2, week: 1, morale: 72, rep: clamp(55 + ng.initRep, 0, 100), tension: 32, stance: "bal", recent: [], headlines: [isUS() ? "O-1 소위 임관 — 미합중국 군(U.S. Armed Forces) 장교 커리어 시작" : "신임 소위 임관 — 대한민국 국군 장교 커리어 시작"], pending: [], crisis: null, report: null, rivals: null, arcs: {}, last: null };
+    d = { saveVersion: 2, week: 1, morale: 72, rep: clamp(55 + ng.initRep, 0, 100), tension: 32, stance: "bal", recent: [], headlines: [isUS() ? "O-1 소위 임관 — 미합중국 군(U.S. Armed Forces) 장교 커리어 시작" : isJP() ? "신임 3위 임관 — 일본 자위대 간부 커리어 시작" : "신임 소위 임관 — 대한민국 국군 장교 커리어 시작"], pending: [], crisis: null, report: null, rivals: null, arcs: {}, last: null };
     wr(DK, d);
   } else if ((d.saveVersion || 0) < 2) {
     d.recent = Array.isArray(d.recent) ? d.recent : [];
@@ -449,7 +452,7 @@ const ROLE_EVENT_LIST = Object.values(ROLE_EVENTS).flat();
 
 function drawEvents(d, svc, grade, playerPost = "") {
   if (!d.rivals) d.rivals = mkRivals(svc);
-  const us = isUS(), evSrc = us ? US_EVENTS : EVENTS, crSrc = us ? US_CRISES : CRISES;
+  const us = isUS(), jp = isJP(), evSrc = us ? US_EVENTS : jp ? JP_EVENTS : EVENTS, crSrc = us ? US_CRISES : jp ? JP_CRISES : CRISES;
   const gClamped = Math.min(9, grade);
   const pool = evSrc.filter((e) => (e[1] === "all" || e[1] === svc) && gClamped >= e[2] && gClamped <= e[3]);
   const tierFallback = evSrc.filter((e) => rankTier(e[2]) === rankTier(gClamped));
@@ -468,7 +471,7 @@ function drawEvents(d, svc, grade, playerPost = "") {
   d.pending = opening ? (d.openingChoices?.[opening.track]?.[opening.week] == null ? [opening.id] : []) : out;
   if (opening && !d.pending.length) d.doneWeek = true;
   d.optOrder = Object.fromEntries(out.map((id) => [id, shuffle3()]));
-  d.nat = us ? "us" : "kr";
+  d.nat = us ? "us" : jp ? "jp" : "kr";
   d.tier = rankTier(gClamped);
   d.crisis = grade >= 2 && d.week >= 3 && crisisAllowed(role, d) && (d.week % 8 === 0 || ((d.tension || 0) >= 70 && Math.random() < 0.25)) ? pick(crSrc).id : null; /* 합동 위기: 대위 이상, 8주마다 또는 긴장도 70 이상일 때만 */
   if (d.week >= 2 && d.week % 4 === 2 && d.rivals?.length && d.rivalEventWeek !== d.week) {
@@ -603,6 +606,11 @@ export function resolveRivalEvent(choiceIdx) {
    군단장·특수전사령관·수도방위사령관·미사일전략사령관·교육사령관·군수사령관·참모차장·합참 본부장은 중장급.
    준장·소장 목록은 일반 지식 기반 단순화라 정밀하지 않다. TODO(확인 필요) */
 const ALT_RIVAL_POSTS = {
+  jp: {
+    army: { 6: ["사단 부사단장", "육상막료감부 인사부장", "방면대 참모장", "기갑 여단장"], 7: ["제7사단장", "보통과 사단장", "특과 사단장", "시설학교장"], 8: ["중부방면총감", "동부방면총감", "북부방면총감", "서부방면총감", "통합막료 부장"], 9: ["육상막료장", "통합막료장"] },
+    navy: { 6: ["호위대군 사령관", "잠수함대 사령관", "항공군 사령관", "해상막료감부 인사부장"], 7: ["요코스카 지방총감", "사세보 지방총감", "마이즈루 지방총감", "항공집단 사령관"], 8: ["자위함대 사령관", "통합막료 부장", "항공집단 사령관"], 9: ["해상막료장", "통합막료장"] },
+    air: { 6: ["항공단 사령", "경계항공단 사령", "항공막료감부 방위부장", "고사군 사령"], 7: ["항공방면대 사령관", "방공 지휘단장", "방위성 정보본부장"], 8: ["항공총대 사령관", "통합막료 부장"], 9: ["항공막료장", "통합막료장"] },
+  },
   kr: {
     army: {
       6: ["제11기동사단 부사단장", "육군본부 인사참모부 차장", "한미연합사 작전처장", "특수전사령부 참모장"],
@@ -652,7 +660,8 @@ export function syncRivalPosts(d, svc, playerPost = "") {
   const svcBrs = Object.keys(BR).filter((k) => BR[k].svc === svc);
   const jointBrs = Object.keys(BR).filter((k) => BR[k].svc === "joint");
   const allBrs = [...svcBrs, ...jointBrs];
-  const altMap = (us ? ALT_RIVAL_POSTS.us : ALT_RIVAL_POSTS.kr)[svc] || (us ? ALT_RIVAL_POSTS.us.army : ALT_RIVAL_POSTS.kr.army);
+  const altSet = us ? ALT_RIVAL_POSTS.us : isJP() ? ALT_RIVAL_POSTS.jp : ALT_RIVAL_POSTS.kr;
+  const altMap = altSet[svc] || altSet.army;
   const used = new Set();
   if (playerPost) used.add(playerPost);
   let changed = false;
@@ -713,7 +722,7 @@ export function syncRivalPosts(d, svc, playerPost = "") {
 }
 
 export function ensureDuty(svc, grade, playerPost = "") {
-  const d = dutyState(), wantNat = isUS() ? "us" : "kr", wantTier = rankTier(Math.min(9, grade));
+  const d = dutyState(), wantNat = isUS() ? "us" : isJP() ? "jp" : "kr", wantTier = rankTier(Math.min(9, grade));
   let dirty = false;
   if (!d.rivals || d.rivals.length < 5) {
     d.rivals = mkRivals(svc, d.rivals || []);
@@ -744,7 +753,7 @@ export function ensureDuty(svc, grade, playerPost = "") {
   return d;
 }
 
-export function dutyEventById(id) { return EVENTS.find((e) => e[0] === id) || US_EVENTS.find((e) => e[0] === id) || ROLE_EVENT_LIST.find((e) => e[0] === id); }
+export function dutyEventById(id) { return EVENTS.find((e) => e[0] === id) || US_EVENTS.find((e) => e[0] === id) || JP_EVENTS.find((e) => e[0] === id) || ROLE_EVENT_LIST.find((e) => e[0] === id); }
 export function dutyCrisisById(id) { return CRISES.find((c) => c.id === id) || US_CRISES.find((c) => c.id === id); }
 
 export function rivalEligible(rival, week) {
@@ -825,7 +834,7 @@ function tickRivals(d, playerGrade, svc = "navy", playerPost = "") {
       r.retiredDate = careerDate(d.week);
       activeCount--;
       const rNm = us ? usNpcName(r.name + ri) : r.name;
-      const rkNm = RK_KR[r.g] || "";
+      const rkNm = isJP() ? jpRankName(r.g, svc) : (RK_KR[r.g] || "");
       d.recentRivalRetire = { name: rNm, rank: rkNm, post: civ.post, note: civ.note, img: civ.img, date: r.retiredDate };
       d.headlines.unshift(`${r.retiredDate} · [동기 전역·전직] ${rkNm} ${rNm}, 전역 후 ${civ.post} 취임`);
       d.headlines = d.headlines.slice(0, 12);

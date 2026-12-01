@@ -4,6 +4,8 @@
  * 인프라/건설 임원, 방산·우주항공 임원, 사이버보안/위기관리 CEO, 안보 싱크탱크·정계)를 제공합니다.
  */
 
+import { JP_RETIRE } from "./jp-data.js";
+
 export const RETIRE_ROUTES = [
   {
     id: "airline",
@@ -135,14 +137,14 @@ export function availableRetireRoutes(branch, grade, isUS = false) {
     })
     .map((r) => {
       const primary = r.branches.includes(branch);
-      const copy = isUS ? r.us : r.kr;
+      const copy = isUS === "jp" ? { ...r.kr, ...(JP_RETIRE[r.id] || {}) } : isUS ? r.us : r.kr;
       return { ...r, ...copy, primary };
     })
     .sort((a, b) => Number(b.primary) - Number(a.primary));
 
   if (!scored.length) {
     const fb = RETIRE_ROUTES.find((r) => r.id === "cyber");
-    return [{ ...fb, ...(isUS ? fb.us : fb.kr), primary: true }];
+    return [{ ...fb, ...(isUS === "jp" ? { ...fb.kr, ...JP_RETIRE[fb.id] } : isUS ? fb.us : fb.kr), primary: true }];
   }
   return scored;
 }

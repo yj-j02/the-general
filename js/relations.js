@@ -1,10 +1,11 @@
 // 인맥 & 인간 드라마: 직속 상관(평정권자) 성향, 동기 인터랙션 이벤트, 우호 동기 참모 시너지, 장군 회고록(Chronicle) & PNG 저장.
 import { isUS, serviceOf, normBranch, careerTitle, curServices, curBranches } from "./staff.js";
 import { usNpcName, koreanUsRanks } from "./us-ranks.js";
+import { postName } from "./us-post-labels.js";
 import { koreanPostName } from "./us-post-labels.js";
 import { careerDate } from "./service-calendar.js";
 
-const fmtPost = (title) => (title && isUS() && koreanUsRanks() ? koreanPostName(title) : title || "");
+const fmtPost = (title) => (title ? postName(title) : "");
 
 export const BOSS_STYLES = {
   strict: {

@@ -2,6 +2,8 @@ import { careerStorage } from "./characters.js";
 // Fleet headquarters staff (modern era). Appointments shape every modern battle, auto battles included,
 // through a handful of multipliers the battle code already exposes: hull damage in/out, gun reload, repair crews, jets.
 import { US_ALT_POSTS, US_HARD_POSTS } from "./us-alt-posts.js";
+import { JP_SERVICES, JP_BRANCHES, JP_FLAG_POSTS, JP_ALT_POSTS, JP_HARD_POSTS, jpNpcName } from "./jp-data.js";
+import { jpRankName, krRankName } from "./lang.js";
 import { US_SERVICES, US_BRANCHES, US_FLAG_POSTS, usNpcName, koreanUsRanks, usRankName } from "./us-ranks.js";
 
 const clamp01 = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -143,15 +145,20 @@ const enTitles = (rows) => rows.map((pairs) => pairs.map(([en]) => en));
 const US_HARD = Object.fromEntries(Object.entries(US_HARD_POSTS).map(([k, rows]) => [k, enTitles(rows)]));
 const US_ALT = Object.fromEntries(Object.entries(US_ALT_POSTS).map(([k, rows]) => [k, enTitles(rows)]));
 /* 미군 모드(BETA)는 미군 목록, 한국군은 한국군 목록을 쓴다 */
-export const hardPostsFor = (service, grade) => { const T = isUS() ? US_HARD : HARD_POSTS; return (T[service] || T.army)[Math.max(0, Math.min(8, grade))] || []; };
-const HARD_SET = new Set([...Object.values(HARD_POSTS).flat(2), ...Object.values(US_HARD).flat(2)]);
-export const altPostsFor = (branch, grade) => isUS() ? (US_ALT[normBranch(branch)]?.[grade] || []) : (ALT_POSTS[normBranch(branch)]?.[grade] || []).filter((t) => !lockedOut(t));
+export const hardPostsFor = (service, grade) => { const T = isUS() ? US_HARD : isJP() ? JP_HARD_POSTS : HARD_POSTS; return (T[service] || T.army)[Math.max(0, Math.min(8, grade))] || []; };
+const HARD_SET = new Set([...Object.values(HARD_POSTS).flat(2), ...Object.values(US_HARD).flat(2), ...Object.values(JP_HARD_POSTS).flat(2)]);
+/* 자위대 요직: 지휘 보직(연대장 이상, 함장·비행대장 이상) — 계급 4 이상 직위 중 지휘형 이름 */
+const JP_KEY = new Set(Object.values(JP_BRANCHES).flatMap((b) => b.t.filter((t, i) => i >= 4 && i <= 9 && /연대장|대대장|단장|사단장|총감|사령관|사령$|함장|비행대장|막료장|고사군 사령|수륙기동단장/.test(t) && !/학교|교육/.test(t))).concat(["통합막료장", "통합막료 부장", "방위성 정보본부장", "통합막료감부 방위계획부장", "통합막료감부 운용부장", "통합막료감부 지휘통신시스템부장", "육상막료감부 장비부장"]));
+const JP_TITLES = new Set([...Object.values(JP_BRANCHES).flatMap((b) => b.t), ...Object.values(JP_ALT_POSTS).flat(2)]);
+const JP_BACK = /학교|교육|교관|지방협력|조교/;
+export const altPostsFor = (branch, grade) => isJP() ? (JP_ALT_POSTS[normBranch(branch)]?.[grade] || []) : isUS() ? (US_ALT[normBranch(branch)]?.[grade] || []) : (ALT_POSTS[normBranch(branch)]?.[grade] || []).filter((t) => !lockedOut(t));
 
-export const postTier = (title) => HARD_SET.has(title) ? "back" : (KEY_POSTS.has(title) || /Commander|Commanding Officer|^CG,|Chief of Staff|Joint Staff|Platoon Leader/i.test(title) ? "key" : BACK_POSTS.has(title) || HARD_SET.has(title) || /School|Instructor|Academy/i.test(title) ? "back" : "std");
+export const postTier = (title) => HARD_SET.has(title) ? "back" : JP_KEY.has(title) ? "key" : JP_TITLES.has(title) && JP_BACK.test(title) ? "back" : (KEY_POSTS.has(title) || /Commander|Commanding Officer|^CG,|Chief of Staff|Joint Staff|Platoon Leader/i.test(title) ? "key" : BACK_POSTS.has(title) || HARD_SET.has(title) || /School|Instructor|Academy/i.test(title) ? "back" : "std");
 export const isUS = () => staff.nation === "us";
-export const curServices = () => (isUS() ? US_SERVICES : SERVICES);
-export const curBranches = () => (isUS() ? US_BRANCHES : BRANCHES);
-export const curFlagPosts = () => (isUS() ? allUsFlagPosts : allKrFlagPosts);
+export const isJP = () => staff.nation === "jp";
+export const curServices = () => (isUS() ? US_SERVICES : isJP() ? JP_SERVICES : SERVICES);
+export const curBranches = () => (isUS() ? US_BRANCHES : isJP() ? JP_BRANCHES : BRANCHES);
+export const curFlagPosts = () => (isUS() ? allUsFlagPosts : isJP() ? allJpFlagPosts : allKrFlagPosts);
 
 export function flagPostsForTrack(grade, branch, service) {
   const posts = curFlagPosts().filter(post => post.g === grade && (post.svc === service || post.svc === "joint") && (!lockedOut(post.t) || lockList(BRANCH_LOCK[post.t]).includes(normBranch(branch))));
@@ -169,7 +176,7 @@ export const careerTitle = (grade, br = staff.branch) => {
   }
   return (curBranches()[normBranch(br)] || curBranches().sea).t[g];
 };
-export function setNation(n) { if (n === "kr" || n === "us") { staff.nation = n; saveStaff(); } }
+export function setNation(n) { if (n === "kr" || n === "us" || n === "jp") { staff.nation = n; saveStaff(); } }
 export function setService(s) { if (SERVICES[s]) { staff.service = s; saveStaff(); } }
 export function setBranch(k) { const nk = normBranch(k); if (BRANCHES[nk]) { staff.branch = nk; if (BRANCHES[nk].svc !== "joint") staff.service = BRANCHES[nk].svc; saveStaff(); } }
 /** Your own staff follows the size of what you command, and is always junior to you:
@@ -185,7 +192,7 @@ export const echOf = (grade) => (grade <= 2 ? 0 : grade <= 5 ? 1 : grade <= 7 ? 
 export const roleTitle = (k, grade) => ECH[echOf(grade)].t[k];
 /* fictional junior candidates for the three smaller echelons (names are made up) */
 const NCO = ["하사", "중사", "상사", "원사"], SUR = "김이박최정강조윤장임한오서신권황안송류홍", GIV = ["태호", "정민", "도현", "승원", "우석", "민혁", "현수", "재석", "기훈", "성택", "동욱", "세훈", "지원", "우진", "혁준", "민규", "성우", "재현", "현철", "상민"];
-const GEN = [], GEN_US = [], US_NCO = ["SGT", "SSG", "SFC", "CSM"];
+const GEN = [], GEN_US = [], GEN_JP = [], US_NCO = ["SGT", "SSG", "SFC", "CSM"];
 { let n = 0; const tr = ["vet", "calm", "bold", "fast", "green"];
   for (let e = 0; e < 3; e++) for (const R of ["cos", "ops", "int", "log", "air"]) for (let i = 0; i < 4; i++) {
     const h = (e * 131 + R.charCodeAt(0) * 17 + R.charCodeAt(1) * 7 + i * 29) >>> 0, sk = 3 + ((h >> 2) % 6), nm = SUR[n % 20] + GIV[(3 * n + Math.floor(n / 20)) % 20]; /* unique per candidate */
@@ -193,12 +200,14 @@ const GEN = [], GEN_US = [], US_NCO = ["SGT", "SSG", "SFC", "CSM"];
     const age = 1 + (e > 0 ? 1 : 0) + (i === 3 ? 1 : 0) > 3 ? 3 : 1 + (e > 0 ? 1 : 0);
     GEN.push({ id: `g${e}${R}${i}`, r: R, e, nm, nat: "kr", ri, rk: e === 0 ? NCO[1 + (i % 3)] : RANKS[ri], sk, tr: tr[(h >> 4) % 5], f: [3 + (i % 2), i % 2 ? 0 : 1, age, e === 2 && i === 0 ? "trim" : null, i === 2, 0.96 + (i % 3) * 0.05] });
     GEN_US.push({ id: `u${e}${R}${i}`, r: R, e, nm: usNpcName(`us_${e}_${R}_${i}`), nat: "us", ri, get rk() { return e === 0 ? (koreanUsRanks() ? NCO : US_NCO)[1 + (i % 3)] : usRankName(ri, serviceOf()); }, sk, tr: tr[(h >> 4) % 5], f: [i % 3, 1 + (i % 4), age, e === 2 && i === 0 ? "trim" : null, i === 2, 0.96 + (i % 3) * 0.05] }); n++;
+    GEN_JP.push({ id: `j${e}${R}${i}`, r: R, e, nm: jpNpcName(`jp_${e}_${R}_${i}`), nat: "jp", ri, get rk() { return e === 0 ? ["2曹", "3曹", "曹長", "准尉"][i % 4] : jpRankName(ri, serviceOf()); }, sk, tr: tr[(h >> 4) % 5], f: [3 + (i % 2), i % 2 ? 0 : 1, age, e === 2 && i === 0 ? "trim" : null, i === 2, 0.96 + (i % 3) * 0.05] });
   } }
 export const canFill = () => true;
 export const POST_RANK = { cos: 7, ops: 5, int: 5, log: 5, air: 5 };
 /** Candidates for your own staff at this grade: always junior to you. */
 export const candidates = (role, grade) => {
   const e = echOf(grade);
+  if (isJP()) return e === 3 ? STAFF.filter((o) => o.r === role && o.ri < grade) : GEN_JP.filter((o) => o.r === role && o.e === e && o.ri < grade);
   if (isUS()) return e === 3 ? STAFF.filter((o) => o.r === role && o.ri < grade && o.nat === "us") : GEN_US.filter((o) => o.r === role && o.e === e && o.ri < grade);
   return e === 3 ? STAFF.filter((o) => o.r === role && o.ri < grade) : GEN.filter((o) => o.r === role && o.e === e && o.ri < grade);
 };
@@ -214,7 +223,7 @@ export const staff = (() => {
   return s;
 })();
 export const saveStaff = () => { try { careerStorage.setItem(KEY, JSON.stringify(staff)); } catch {} };
-export const officer = (id) => STAFF.find((o) => o.id === id) || GEN.find((o) => o.id === id) || GEN_US.find((o) => o.id === id);
+export const officer = (id) => STAFF.find((o) => o.id === id) || GEN.find((o) => o.id === id) || GEN_US.find((o) => o.id === id) || GEN_JP.find((o) => o.id === id);
 /** Switch the appointment set to the echelon of this grade (each echelon keeps its own staff); empty posts get the least able candidate. */
 export function staffFor(grade) {
   const e = echOf(grade);
@@ -287,3 +296,4 @@ function includeBranchFlagPosts(posts, branches) {
 
 const allKrFlagPosts = includeBranchFlagPosts(FLAG_POSTS, BRANCHES);
 const allUsFlagPosts = includeBranchFlagPosts(US_FLAG_POSTS, US_BRANCHES);
+const allJpFlagPosts = includeBranchFlagPosts(JP_FLAG_POSTS, JP_BRANCHES);
