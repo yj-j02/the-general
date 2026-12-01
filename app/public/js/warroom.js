@@ -1,5 +1,5 @@
 // 장성급(준장~대장) 다단계 워룸 안보 위기 (3단계 연속 결단 → 완벽 제압 시 원수 5성 특별진급 공적 직결).
-import { isUS } from "./staff.js";
+import { isUS, isJP } from "./staff.js";
 
 const KR_SCENARIOS = [
   {
@@ -70,6 +70,56 @@ const KR_SCENARIOS = [
           { l: "비공개 내부 보고로 축소 종결", d: "국민 불안 해소 미흡", pts: 56, mor: 0, rep: -2, ten: 0 },
         ],
       },
+    ],
+  },
+];
+
+
+const JP_SCENARIOS = [
+  {
+    id: "jp_nansei_wr",
+    tag: "통합막료감부 워룸 · 남서제도 도서 방면 복합 위기",
+    bg: "img/bg/war_room.jpg",
+    defcon: "경계 태세 격상 · 도서 방어 경보",
+    stages: [
+      { title: "1단계 · 초동 경계 격상과 전력 전개", desc: "적 수상전단과 해상민병 선단, 무인기가 남서제도 방면에서 동시에 접근하고 있습니다. 워룸 지휘관으로서 초동 전력 운용을 지시하십시오.", opts: [
+        { l: "호위대군·초계기·F-35A를 도서 방면에 즉시 전개하고 미일 감시 자산을 연계", d: "강력한 초동 억제 · 통제력 크게 상승 · 긴장도 +3", pts: 92, mor: 2, rep: 3, ten: 3 },
+        { l: "경계 감시를 강화하며 도서 방어 부대 기동 준비", d: "안정적 방어 태세 · 통제력 상승", pts: 78, mor: 2, rep: 2, ten: 0 },
+        { l: "외교 경로 경고를 우선하고 전력 이동은 최소화", d: "긴장 억제 · 초동 주도권 약화 위험", pts: 52, mor: -2, rep: -2, ten: -2 },
+      ] },
+      { title: "2단계 · 대응 수위 결단 (비례 대응 vs 확전 통제)", desc: "적 선단이 접속수역에 근접했습니다. 법령 범위 안에서 대응 수위를 결정해야 합니다.", opts: [
+        { l: "법령에 맞는 단계적 퇴거 경고와 방어 태세를 단호히 유지", d: "도발 의지 억제 · 최고 통제력 확보", pts: 94, mor: 3, rep: 4, ten: 2 },
+        { l: "해상보안청과 연계한 경계 강화, 동맹 전략자산 무력 시위 요청", d: "안정적 억제 균형 복원", pts: 80, mor: 2, rep: 3, ten: -1 },
+        { l: "충돌 회피를 우선해 접근 허용 구역을 조정", d: "충돌 회피 · 주도권 상실 위험", pts: 48, mor: -3, rep: -3, ten: 2 },
+      ] },
+      { title: "3단계 · 위기 종결과 국회·국민 설명", desc: "적 선단이 물러나며 위기가 진정 국면에 접어들었습니다. 방위대신 보고와 국회 설명 방향을 정하십시오.", opts: [
+        { l: "작전 성과를 투명하게 설명하고 현장 대원과 동맹 공조를 강조", d: "신뢰 극대화 · 최종 통제력 보너스", pts: 92, mor: 4, rep: 5, ten: -4 },
+        { l: "작전 보안을 고려한 절제된 공식 발표", d: "안정적 마무리", pts: 78, mor: 1, rep: 2, ten: -2 },
+        { l: "피해 우려 축소 · 간략 서면 보고로 대체", d: "언론 의구심 유발 가능", pts: 54, mor: -1, rep: -3, ten: 0 },
+      ] },
+    ],
+  },
+  {
+    id: "jp_bmd_wr",
+    tag: "통합막료감부 워룸 · 탄도미사일 경보와 대잠 위협",
+    bg: "img/bg/war_room.jpg",
+    defcon: "탄도미사일 경보 · 통합 방공미사일방어(IAMD)",
+    stages: [
+      { title: "1단계 · 탄도미사일 경보와 통합 방공 태세", desc: "탄도미사일 발사 징후가 위성에 잡히고 동시에 일본해에서 미상 잠수함 음향이 포착됐습니다.", opts: [
+        { l: "이지스함·PAC-3·대잠초계기 전 자산을 동시에 전개", d: "다층 방어망 가동 · 높은 통제력", pts: 93, mor: 2, rep: 3, ten: 2 },
+        { l: "핵심 기지 방공을 우선하고 대잠 호위대를 출동", d: "균형 잡힌 단계 대응", pts: 79, mor: 1, rep: 2, ten: 0 },
+        { l: "오경보 가능성을 검토하며 경계 격상 보류", d: "대응 지연 위험", pts: 50, mor: -2, rep: -3, ten: 2 },
+      ] },
+      { title: "2단계 · 미일 실시간 추적과 요격 결단", desc: "미일 간 실시간 경보 공유가 가동되며 수중 표적이 호위대군 방면으로 기동합니다.", opts: [
+        { l: "미일 데이터링크 통합 추적으로 부상을 압박", d: "완벽한 합동 제압 · 최고 통제력", pts: 94, mor: 3, rep: 4, ten: 1 },
+        { l: "단독 대잠 포위망 유지와 방공 요격 대기", d: "안정적 방어 유지", pts: 80, mor: 2, rep: 2, ten: 0 },
+        { l: "원거리 감시만 유지하며 접촉 회피", d: "억제력 약화 우려", pts: 50, mor: -2, rep: -3, ten: 2 },
+      ] },
+      { title: "3단계 · 워룸 최종 결산과 태세 발표", desc: "미사일 위협이 무력화되고 잠수함이 외해로 이탈했습니다. 총리관저와 국민에게 최종 보고하십시오.", opts: [
+        { l: "통합 방공·대잠 전력 성과를 설명하고 대원을 포상", d: "평판·사기 대폭 상승", pts: 92, mor: 4, rep: 5, ten: -4 },
+        { l: "표준 결과 보고와 동맹 공조 감사 표명", d: "안정적 결산", pts: 78, mor: 2, rep: 2, ten: -2 },
+        { l: "비공개 내부 보고로 축소 종결", d: "국민 불안 해소 미흡", pts: 56, mor: 0, rep: -2, ten: 0 },
+      ] },
     ],
   },
 ];
@@ -148,10 +198,10 @@ const US_SCENARIOS = [
 ];
 
 export function warroomById(id) {
-  return KR_SCENARIOS.find((s) => s.id === id) || US_SCENARIOS.find((s) => s.id === id) || null;
+  return KR_SCENARIOS.find((s) => s.id === id) || US_SCENARIOS.find((s) => s.id === id) || JP_SCENARIOS.find((s) => s.id === id) || null;
 }
 
 export function pickWarroom(week = 1) {
-  const pool = isUS() ? US_SCENARIOS : KR_SCENARIOS;
+  const pool = isUS() ? US_SCENARIOS : isJP() ? JP_SCENARIOS : KR_SCENARIOS;
   return pool[Math.floor(week / 5) % pool.length];
 }

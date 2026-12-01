@@ -1,4 +1,7 @@
 import { career, saveCareer } from "./career.js";
+import { JP_ROUTES } from "./jp-data.js";
+import { isJP } from "./staff.js";
+const jpActive = () => { try { return isJP(); } catch { return false; } };
 import { careerDate, careerMonths, rankMonths, serviceDuration } from "./service-calendar.js";
 
 const YEAR = 12;
@@ -10,7 +13,8 @@ const koreaLaw = "https://www.law.go.kr/LSW/lsInfoP.do?ancNo=21857&efYd=20261002
 const usaLaw = section => `https://uscode.house.gov/us/usc/t10/s${section}/`;
 
 // Game scenario: regular officers with an active-duty career beginning at commissioning.
-export function commissionRoutes(us, branch, service) {
+export function commissionRoutes(us, branch, service, nation = "") {
+  if (nation === "jp" || (!nation && jpActive())) return JP_ROUTES(branch);
   const flight = branch === "plt" || branch === "mar";
   if (us) {
     return flight
@@ -105,7 +109,7 @@ export function serviceStatus({us, grade, turn, service, branch, rep = 0, averag
   const longTermQualifies = rep >= longTermReq.rep && average >= longTermReq.avg;
   return {elapsed, inGrade, contract, remaining, limit, extension, notice, obligationLeft,
     due: !!limit && elapsed >= limit.month, qualifies, earlyWindow, longTermWindow, longTermReq, longTermQualifies, us,
-    source:us ? usaLaw(limit?.section ?? 651) : koreaLaw};
+    source:us ? usaLaw(limit?.section ?? 651) : jpActive() ? "" : koreaLaw, jp:jpActive()};
 }
 
 export function noteServiceNotice(status) {

@@ -1,3 +1,4 @@
+import { getLang, translatePost } from "./lang.js";
 import { US_BRANCHES } from "./us-ranks.js";
 import { US_ALT_POSTS, US_HARD_POSTS } from "./us-alt-posts.js";
 
@@ -44,3 +45,11 @@ for (const [id, [name, ...posts]] of Object.entries(localized)) {
 }
 for (const table of [US_ALT_POSTS, US_HARD_POSTS]) for (const rows of Object.values(table)) for (const pairs of rows) for (const [en, ko] of pairs) translations.set(en, ko);
 export const koreanPostName = title => translations.get(title) ?? title;
+/** 현재 언어에 맞는 보직명: 한국어 ← 영문 보직은 번역표, 영어·일본어 ← 한국어 보직은 한자어 규칙 변환 */
+export function postName(title) {
+  const l = getLang();
+  if (!title) return title;
+  if (l === "ko") return koreanPostName(title);
+  if (!/[가-힣]/.test(title)) return l === "en" ? title : translatePost(koreanPostName(title), "ja");
+  return translatePost(title, l);
+}

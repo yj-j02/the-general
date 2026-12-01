@@ -21,7 +21,7 @@ if (browser) {
   const oldName = json("steeltide:cmdr", null);
   let state = manifest();
   if (!raw().getItem(manifestKey) && (oldStaff?.branch || oldName?.name)) {
-    const slot = { id: crypto.randomUUID(), nation: oldStaff?.nation === "us" ? "us" : "kr" };
+    const slot = { id: crypto.randomUUID(), nation: oldStaff?.nation === "us" ? "us" : oldStaff?.nation === "jp" ? "jp" : "kr" };
     for (const name of scoped) {
       const key = `steeltide:${name}`;
       const value = raw().getItem(key);

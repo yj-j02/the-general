@@ -1167,6 +1167,11 @@ body.us-nat .rec-tab.on { background:rgba(93,168,232,.22); border-color:#6cb6f5;
 .wh-pin em { display:block; font-style:normal; font-size:9.5px; font-weight:700; }
 .wh-pin:hover, .wh-pin.on { transform:translate(-50%,-50%) scale(1.08); background:rgba(24,56,92,.96); box-shadow:0 0 12px rgba(93,168,232,.55); z-index:3; }
 .nat-sw button:hover { color:#fff; background:rgba(255,255,255,.06); }
+.lang-sw { margin-left:6px; }
+.lang-sw button { padding:5px 8px; font-size:11px; }
+.th-lang { display:flex; justify-content:flex-end; gap:4px; margin:-4px 0 6px; }
+.th-lang button { font:700 11px "Noto Sans KR",sans-serif; padding:4px 9px; border-radius:999px; background:rgba(148,163,184,.12); border:1px solid rgba(148,163,184,.35); color:#e2e8f0; cursor:pointer; }
+.th-lang button.on { background:rgba(251,191,36,.22); border-color:rgba(251,191,36,.7); color:#fde68a; }
 .nat-sw button.on { background:rgba(242,202,92,.22); color:#ffe79e; box-shadow:inset 0 0 0 1px rgba(242,202,92,.55); }
 .us-tiles { display:grid; grid-template-columns:repeat(11,minmax(0,1fr)); gap:3px; margin-top:6px; }
 .us-st { border:1px solid rgba(160,195,220,.28); border-radius:4px; padding:4px 2px; color:#eef5fb; cursor:pointer; display:flex; flex-direction:column; align-items:center; font:700 10.5px/1.15 "Noto Sans KR",sans-serif; transition:transform .1s,border-color .12s; }
@@ -1263,7 +1268,13 @@ html, body { -webkit-tap-highlight-color:transparent; overscroll-behavior-y:cont
       <div id="natSw" class="nat-sw" role="group" aria-label="국가 선택">
         <button data-nat="kr" class="on">🇰🇷 한국군</button>
         <button data-nat="us">🇺🇸 미군</button>
-        <button id="rankLang" type="button" hidden aria-label="미군 계급·보직 한글 표기" aria-pressed="false">계급·보직 EN</button>
+        <button data-nat="jp">🇯🇵 자위대</button>
+        <button id="rankLang" type="button" hidden aria-label="rank language" aria-pressed="false">EN</button>
+      </div>
+      <div id="langSw" class="nat-sw lang-sw" role="group" aria-label="언어 / Language / 言語">
+        <button type="button" data-lang="ko" class="on">한국어</button>
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="ja">日本語</button>
       </div>
       <div class="tb-right">
         <button id="voQuickBtn" type="button" title="음성 나레이션 켜기/끄기" style="display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:rgba(148,163,184,.12);border:1px solid rgba(148,163,184,.35);color:#e2e8f0;font:700 11px 'Noto Sans KR',sans-serif;cursor:pointer;white-space:nowrap;margin-right:6px">🔊 나레이션 ON</button>

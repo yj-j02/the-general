@@ -1,5 +1,5 @@
 // 영관·장성 전용 시그니처 스토리 아크 (중령·대령·중장·대장 — 각 3화 연속 스토리 + 직전 선택 이어받기).
-import { isUS } from "./staff.js";
+import { isUS, isJP } from "./staff.js";
 
 const KR_ARCS = {
   4: {
@@ -271,7 +271,16 @@ const US_ARCS = {
   },
 };
 
+/* 자위대 편: 한국군 아크의 제도·기관 용어를 자위대 용어로 바꿔 쓴다 (줄거리는 같고 기관 이름만 다름) */
+const JP_SWAPS = [
+  [/국방부장관/g, "방위대신"], [/국방부/g, "방위성"], [/합참의장/g, "통합막료장"], [/합참/g, "통합막료감부"], [/청와대/g, "총리관저"], [/대통령/g, "총리"],
+  [/한미연합/g, "미일 공동"], [/한미/g, "미일"], [/NLL/g, "남서 해역"], [/진돗개 하나/g, "경계 태세 격상"], [/이지스/g, "이지스"],
+  [/(?<![소중대연여사군단분])대장/g, "막료장"], [/중장/g, "장(총감급)"], [/대령/g, "1좌"], [/중령/g, "2좌"], [/장관/g, "대신"],
+];
+const jpize = (v) => (typeof v === "string" ? JP_SWAPS.reduce((t, [re, to]) => t.replace(re, to), v) : Array.isArray(v) ? v.map(jpize) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, jpize(x)])) : v);
+const JP_ARCS = new Map();
 export function arcFor(grade) {
+  if (isJP()) { if (!KR_ARCS[grade]) return null; if (!JP_ARCS.has(grade)) JP_ARCS.set(grade, jpize(KR_ARCS[grade])); return JP_ARCS.get(grade); }
   const pool = isUS() ? US_ARCS : KR_ARCS;
   return pool[grade] || null;
 }
