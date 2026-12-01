@@ -1,9 +1,10 @@
 // 인맥 & 인간 드라마: 직속 상관(평정권자) 성향, 동기 인터랙션 이벤트, 우호 동기 참모 시너지, 장군 회고록(Chronicle) & PNG 저장.
-import { isUS, serviceOf, normBranch, careerTitle, curServices, curBranches } from "./staff.js";
+import { isUS, isJP, serviceOf, normBranch, careerTitle, curServices, curBranches } from "./staff.js";
 import { usNpcName, koreanUsRanks } from "./us-ranks.js";
 import { postName } from "./us-post-labels.js";
 import { koreanPostName } from "./us-post-labels.js";
 import { careerDate } from "./service-calendar.js";
+import { jpNpcName } from "./jp-data.js";
 
 const fmtPost = (title) => (title ? postName(title) : "");
 
@@ -29,12 +30,12 @@ const BOSS_KEYS = ["strict", "bold", "safe"];
 export function bossFor(grade, svc) {
   const g = Math.max(0, Math.min(9, grade | 0));
   const us = isUS();
-  const seed = `${us ? "us" : "kr"}:${svc}:${g}`;
+  const seed = `${us ? "us" : isJP() ? "jp" : "kr"}:${svc}:${g}`;
   let h = 17;
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const styleKey = BOSS_KEYS[h % BOSS_KEYS.length];
   const style = BOSS_STYLES[styleKey];
-  const nm = us ? usNpcName("boss_" + seed) : KR_BOSS_NM[h % KR_BOSS_NM.length];
+  const nm = us ? usNpcName("boss_" + seed) : isJP() ? jpNpcName("boss_" + seed) : KR_BOSS_NM[h % KR_BOSS_NM.length];
   const krTitle = g <= 1 ? "중대장 · 직속 상관" : g === 2 ? "대대장 · 직속 상관" : g <= 4 ? "연대·여단장 · 평정권자" : g === 5 ? "사단·함대사령관 · 평정권자" : g <= 7 ? "군단·작전사령관 · 상급자" : g === 8 ? "각 군 참모총장 · 상급자" : "국방부장관 · 제청권자";
   const usTitle = g <= 1 ? "Company / Ship CO (Rater)" : g === 2 ? "Battalion / Sq CO (Rater)" : g <= 4 ? "Brigade / Wing CO (Rater)" : g === 5 ? "Division / Fleet CG (Rater)" : g <= 7 ? "Corps / Theater CG" : g === 8 ? "Service Chief / VCJCS" : "Secretary of Defense";
   return { name: nm, title: us ? usTitle : krTitle, style };

@@ -1,7 +1,7 @@
 import { commissionRoutes, contractFor, serviceStatus, noteServiceNotice, applyServiceAction } from "./js/service-rules.js";
 import { dutyHistory } from "./js/career-timeline.js";
 import { koreanPostName, postName } from "./js/us-post-labels.js";
-import { getLang, setLang, L, krRankName, jpRankName, installDomI18n, onLang, LANGS, tr } from "./js/lang.js";
+import { getLang, setLang, L, krRankName, jpRankName, installDomI18n, onLang, LANGS, tr, setJpContext, refreshI18n } from "./js/lang.js";
 import { JP_SERVICES, JP_BRANCHES, jpNpcName } from "./js/jp-data.js";
 import { isBadName } from "./js/name-filter.js";
 import { easy, easyOnCharacterCreated, easyCheckExisting } from "./js/easy-mode.js";
@@ -622,6 +622,7 @@ const radioLast = {}; let radioSub = null;
 const RADIO_KO = { battle: "전투 배치 완료!", sunk: "적함 격침 확인!", torp_warn: "어뢰 접근 중입니다!", ally_sunk: "아군 함정 침몰!", launch: "전투기 출격합니다!", return: "전투기 귀환했습니다!", fire: "화재 발생!", flood: "침수 발생!", hull: "선체 손상 심각합니다!", torp_launch: "어뢰 발사 완료!", fleet: "적 함대 전멸했습니다!", abandon: "총원 퇴함!" };
 const radioAddr = (g) => {
   const sv = serviceOf(staff.branch);
+  if (isJP()) return g >= 8 ? L("사령관님", "Sir", "司令官殿") : g >= 6 ? L("장군님", "Sir", "将官殿") : g === 5 ? L("연대장님", "Sir", "連隊長殿") : g >= 3 ? L("대대장님", "Sir", "大隊長殿") : L("소대장님", "Sir", "小隊長殿");
   if (isUS()) return g >= 6 ? (sv === "navy" ? "Admiral" : "General") : g >= 5 ? (sv === "navy" ? "Captain" : "Colonel") : g >= 3 ? (sv === "navy" ? "Commander" : "Major") : "Sir";
   if (sv === "army") return g >= 8 ? "사령관님" : g >= 6 ? "장군님" : g === 5 ? "여단장님" : g >= 3 ? "대대장님" : "소대장님";
   if (sv === "air") return g >= 8 ? "사령관님" : g >= 6 ? "장군님" : g === 5 ? "전대장님" : g >= 3 ? "대대장님" : "편대장님";
@@ -847,6 +848,7 @@ function refreshMenus() {
     syncLeaderboardScore(rec);
   }
 }
+setJpContext(() => ({ jp: (screen === "title" ? thNation : natKey()) === "jp", svc: staff.branch ? serviceOf(staff.branch) : thSvc }));
 installDomI18n();
 function syncLangSw() { for (const b of document.querySelectorAll("#langSw [data-lang]")) b.classList.toggle("on", b.dataset.lang === getLang()); }
 $("#langSw")?.addEventListener("click", (e) => {
@@ -921,20 +923,26 @@ function buildPromo(before, after, unl = "", preview = false, review = null) {
       ? (svk === "army" ? `Lieutenant General, Commanding General FORSCOM, hereby transfers theater operational command to you. You now command the headquarters staff and subordinate corps.`
         : svk === "air" ? `Lieutenant General, Commander Pacific Air Forces (PACAF), hereby transfers theater air command to you. You now command the headquarters staff and fighter wings.`
         : `Vice Admiral, Commander U.S. Pacific Fleet (USPACFLT), hereby transfers operational fleet command to you. You now command the fleet staff and carrier strike groups.`)
+      : isJP()
+        ? (svk === "army" ? L("방면총감이 귀관에게 방면 작전 지휘권을 이양합니다. 이제부터 귀관이 방면총감부 전 막료진과 예하 사단을 직접 지휘합니다.", "The Army Area Commander transfers area operational command to you. You now directly command the HQ staff and subordinate divisions.", "方面総監が貴官に方面の作戦指揮権を移譲します。これより貴官が方面総監部の全幕僚と隷下の師団を直接指揮します。")
+          : svk === "air" ? L("항공총대사령관이 귀관에게 영공 작전 지휘권을 이양합니다. 이제부터 귀관이 사령부 전 막료진과 항공단을 직접 지휘합니다.", "The Air Defense Command commander transfers airspace operational command to you. You now directly command the HQ staff and air wings.", "航空総隊司令官が貴官に領空の作戦指揮権を移譲します。これより貴官が司令部の全幕僚と航空団を直接指揮します。")
+          : L("자위함대사령관이 귀관에게 작전 지휘권을 이양합니다. 이제부터 귀관이 사령부 전 막료진과 호위대군을 직접 지휘합니다.", "The Self-Defense Fleet commander transfers operational command to you. You now directly command the HQ staff and escort flotillas.", "自衛艦隊司令官が貴官に作戦指揮権を移譲します。これより貴官が司令部の全幕僚と護衛隊群を直接指揮します。"))
       : (svk === "army" ? `지상작전사령관 중장이 귀관에게 전구 작전 지휘권을 이양합니다. 이제부터 귀관이 사령부 전 참모진과 예하 군단을 직접 지휘합니다.`
         : svk === "air" ? `공군작전사령관 중장이 귀관에게 영공 작전 지휘권을 이양합니다. 이제부터 귀관이 사령부 전 참모진과 전투비행단을 직접 지휘합니다.`
         : `중장 ${FLEET_CDR.nm} 제독이 귀관에게 작전 지휘권을 이양합니다. 이제부터 귀관이 사령부 전 참모진과 기동함대를 직접 지휘합니다.`)
   }</div>` : "";
   const josa = (w) => { const j = (w.charCodeAt(w.length - 1) - 0xac00) % 28; return j === 0 || j === 8 ? "로" : "으로"; };
-  const pmHead = isUS() ? `U.S. Department of Defense · ${sv0.en}` : `대한민국 ${sv0.n}본부`;
+  const JP_STAFFOFF = { army: ["육상막료감부", "Ground Staff Office", "陸上幕僚監部"], navy: ["해상막료감부", "Maritime Staff Office", "海上幕僚監部"], air: ["항공막료감부", "Air Staff Office", "航空幕僚監部"] };
+  const pmHead = isUS() ? `U.S. Department of Defense · ${sv0.en}` : isJP() ? `${L("방위성", "Ministry of Defense", "防衛省")} · ${L(...(JP_STAFFOFF[svk] || JP_STAFFOFF.army))}` : `대한민국 ${sv0.n}본부`;
   const pmTxt = isUS()
     ? `By direction of the President of the United States, ${usRankFull(before, svk)} <b>${cmdr.name}</b> is hereby promoted to <b>${usRankFull(after, svk)} (${US_PAY[after]})</b> and assigned to:<br><b id="pmPostT">${postLabel(postOf(after))}</b>`
+    : isJP() ? L(`위 사람을 ${rankLabel(before, svk)}에서 ${rankLabel(after, svk)}(으)로 진급시키고<br><b id="pmPostT">${postLabel(postOf(after))}</b>에 보함`, `The above person is promoted from ${rankLabel(before, svk)} to ${rankLabel(after, svk)} and assigned to<br><b id="pmPostT">${postLabel(postOf(after))}</b>.`, `上記の者を${rankLabel(before, svk)}から${rankLabel(after, svk)}に昇任させ、<br><b id="pmPostT">${postLabel(postOf(after))}</b>に補職する。`)
     : `위 사람을 ${rankLabel(before)}에서 ${rankLabel(after)}${josa(rankLabel(after))} 진급시키고<br><b id="pmPostT">${postLabel(postOf(after))}</b>에 보함`;
   const reviewNote = review ? `<div class="pm-review-note"><b>${review.automatic ? "대위 자동진급" : `진급심사 ${review.score}점`}</b> · ${review.date}<br>
     이전 보직 ${postLabel(review.previousPost)} · 해당 계급 복무 ${serviceDuration(review.serviceMonths)}<br>
     ${review.automatic ? "복무기간·경험치·평정 횟수 충족" : `주요 기여 ${review.contribution[0]} ${review.contribution[1]}점${review.penalty ? ` · 감점 ${review.penalty}점` : ""}`}</div>` : "";
-  const pmRadio = after < 3 ? `<div class="pm-radio"><b>${isUS() ? "RADIO" : "무전"}</b> ${isUS() ? `Congratulations on your promotion to ${usRankFull(after, svk)}, ${radioAddr(after)}! All hands standing by for your orders.` : `${radioAddr(after)}, 진급을 축하드립니다!`}</div>` : "";
-$("#promoM").innerHTML = `<div class="pm-doc"><div class="pm-pg on" data-pg="1"><div class="pm-h">${pmHead}</div><div class="pm-no">${isUS() ? `SPECIAL ORDERS NO. ${yr}-${no}` : `인사명령 제${yr}-${no}호`}</div>${after >= 6 ? flagHTML(after, before) : `<div class="pm-ins">${insignia(after, 120)}</div>`}<div class="pm-rank">${isUS() ? `PROMOTED TO ${usRankFull(after, svk).toUpperCase()}` : `${rankLabel(after, svk)} 진급`}</div><div class="pm-name">${cmdr.name}</div><div class="pm-txt">${pmTxt}</div>${reviewNote}<div class="pm-u">${opens}</div>${handover}${pmRadio}${ministerSign()}<button class="pm-next" data-pmgo="2">${isUS() ? "Next ›" : "다음 ›"}</button></div><div class="pm-pg" data-pg="2"><div class="pm-h2">${isUS() ? "Decorations &amp; Medals" : "훈장 수여"}</div><div id="pmMed"></div><button class="pm-next" data-pmgo="3">${isUS() ? "Next ›" : "다음 ›"}</button></div><div class="pm-pg" data-pg="3"><div class="pm-h2">${isUS() ? "Next Assignment" : "보직 선택"}</div><div id="pmPost"></div><button id="promoOk">${isUS() ? "Yes, Sir!" : "명 받았습니다"}</button></div><div class="pm-dots">${[1, 2, 3].map((n) => `<i data-d="${n}"${n === 1 ? ' class="on"' : ""}></i>`).join("")}</div></div>`;
+  const pmRadio = after < 3 ? `<div class="pm-radio"><b>${isUS() ? "RADIO" : L("무전", "RADIO", "無線")}</b> ${isUS() ? `Congratulations on your promotion to ${usRankFull(after, svk)}, ${radioAddr(after)}! All hands standing by for your orders.` : L(`${radioAddr(after)}, 진급을 축하드립니다!`, `Congratulations on your promotion, ${radioAddr(after)}!`, `${radioAddr(after)}、昇任おめでとうございます!`)}</div>` : "";
+$("#promoM").innerHTML = `<div class="pm-doc"><div class="pm-pg on" data-pg="1"><div class="pm-h">${pmHead}</div><div class="pm-no">${isUS() ? `SPECIAL ORDERS NO. ${yr}-${no}` : isJP() ? L(`인사발령 제${yr}-${no}호`, `Personnel Order No. ${yr}-${no}`, `人事発令 第${yr}-${no}号`) : `인사명령 제${yr}-${no}호`}</div>${after >= 6 ? flagHTML(after, before) : `<div class="pm-ins">${insignia(after, 120)}</div>`}<div class="pm-rank">${isUS() ? `PROMOTED TO ${usRankFull(after, svk).toUpperCase()}` : isJP() ? L(`${rankLabel(after, svk)} 진급`, `Promoted to ${rankLabel(after, svk)}`, `${rankLabel(after, svk)} 昇任`) : `${rankLabel(after, svk)} 진급`}</div><div class="pm-name">${cmdr.name}</div><div class="pm-txt">${pmTxt}</div>${reviewNote}<div class="pm-u">${opens}</div>${handover}${pmRadio}${ministerSign()}<button class="pm-next" data-pmgo="2">${isUS() ? "Next ›" : L("다음 ›", "Next ›", "次へ ›")}</button></div><div class="pm-pg" data-pg="2"><div class="pm-h2">${isUS() ? "Decorations &amp; Medals" : L("훈장 수여", "Decorations & Medals", "勲章授与")}</div><div id="pmMed"></div><button class="pm-next" data-pmgo="3">${isUS() ? "Next ›" : L("다음 ›", "Next ›", "次へ ›")}</button></div><div class="pm-pg" data-pg="3"><div class="pm-h2">${isUS() ? "Next Assignment" : L("보직 선택", "Next Assignment", "補職選択")}</div><div id="pmPost"></div><button id="promoOk">${isUS() ? "Yes, Sir!" : L("명 받았습니다", "Understood, Sir!", "拝命いたしました")}</button></div><div class="pm-dots">${[1, 2, 3].map((n) => `<i data-d="${n}"${n === 1 ? ' class="on"' : ""}></i>`).join("")}</div></div>`;
   renderPostPick(after);
   const pVo = promoVoForGrade(after, isUS());
   if (pVo) playVO(pVo, { delayMs: 260 });
@@ -996,6 +1004,7 @@ const ministerSign = () => {
     const mon = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][dt.getMonth()];
     return `<div class="pm-sign"><div class="pm-date">${dt.getDate()} ${mon} ${dt.getFullYear()} · PENTAGON</div><div class="pm-sg"><span>Secretary of Defense</span><img src="${src}" class="pm-sig-img" data-signer="min" alt="Signature"><i style="border-color:#1c3d6e;color:#1c3d6e;border-radius:50%;padding:4px 6px;font-size:8.5px">U.S. DoD<br>SEAL</i></div></div>`;
   }
+  if (isJP()) return `<div class="pm-sign"><div class="pm-date">${L(`${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일`, `${dt.getDate()} ${["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][dt.getMonth()]} ${dt.getFullYear()}`, `令和${dt.getFullYear() - 2018}年${dt.getMonth() + 1}月${dt.getDate()}日`)}</div><div class="pm-sg"><span>${L("방위대신", "Minister of Defense", "防衛大臣")}</span><img src="${src}" class="pm-sig-img" data-signer="min" alt="${L("서명", "Signature", "署名")}"><i>防衛大臣印</i></div></div>`;
   return `<div class="pm-sign"><div class="pm-date">${dt.getFullYear()}년 ${dt.getMonth() + 1}월 ${dt.getDate()}일</div><div class="pm-sg"><span>국방부장관</span><img src="${src}" class="pm-sig-img" data-signer="min" alt="서명"><i>國防部長官印</i></div></div>`;
 }; /* fictional signature, no real person's name */
 let pmMedals = [], pmPage = 1;
@@ -1483,6 +1492,31 @@ function commissionOrder(preview = false) {
         <div class="pm-sign"><div class="pm-date">1 MAR ${dt.getFullYear()}</div><div class="pm-sg"><span>${potusSignUS}</span><img src="${officialSignSrc("potus")}" class="pm-sig-img" data-signer="potus" alt="Signature"><i style="border-color:#1c3d6e;color:#1c3d6e;border-radius:50%;padding:4px 6px;font-size:8px">DOD<br>SEAL</i></div></div>
         <button id="promoOk">${preview ? "Close Preview" : "I So Swear · Report for Duty"}</button>
       </div></div>`
+    : isJP() ? `<div class="pm-doc pm-min"><div class="pm-pg on" data-pg="1">
+        <div class="pm-min-crest">✦ 幹 部 任 官 式 ✦</div>
+        <div class="pm-h">${L("일 본 국 자 위 대", "Japan Self-Defense Forces", "日 本 国 自 衛 隊")}</div>
+        <div class="pm-no">${L("간부 임관 사령 · 초임 3위 임관 선서", "Officer Commission Order · Oath of Office", "幹部任官辞令・初任三尉任官宣誓")}${preview ? L(" (미리보기)", " (Preview)", "(プレビュー)") : ""}</div>
+        <div class="pm-min-body">
+          <div class="pm-min-por-wrap">
+            <div class="pm-min-por" style="height:176px">${por}</div>
+            <div class="pm-min-cap">${insignia(0, 16)} ${svNm} ${rk0} ${escapeTitle(cmdr.name)}</div>
+          </div>
+          <div class="pm-min-info">
+            <div class="pm-rank" style="font-size:32px">${L(`${svNm} ${rk0} 임관`, `Commissioned ${rk0}`, `${rk0} 任官`)}</div>
+            <div class="pm-name">${escapeTitle(cmdr.name)}</div>
+            <div class="pm-txt">${L(`위 사람을 <b>${svNm} ${rk0}</b>에 임명함.<br><b>${brNm}</b> 직종 · 초임 보직 <b>${firstPost}</b>에 보함.`, `The above person is appointed <b>${rk0}</b>, ${svNm}.<br>Branch <b>${brNm}</b> · Initial post <b>${firstPost}</b>.`, `上記の者を<b>${svNm} ${rk0}</b>に任命する。<br><b>${brNm}</b>職種・初任補職は<b>${firstPost}</b>とする。`)}<small style="display:block;margin-top:6px;padding:7px 10px;background:rgba(138,106,34,.13);border-left:3px solid #8a6a22;line-height:1.55;color:#3b2d13"><b>${L("[복무 선서 · 게임용 문안]", "[Oath of Service · game wording]", "[服務の宣誓・ゲーム用文案]")}</b> ${L("“나는 일본국 헌법과 법령을 지키고, 자위대 간부로서 규율을 엄정히 하며, 국민의 평화와 안전을 지키는 임무를 성실히 수행할 것을 맹세합니다.”", "“I will uphold the Constitution and laws of Japan, keep strict discipline as an SDF officer, and faithfully carry out my duty to protect the peace and safety of the people.”", "「私は、日本国憲法及び法令を守り、自衛隊幹部として規律を厳正に保ち、国民の平和と安全を守る任務を誠実に果たすことを誓います。」")}</small></div>
+            <div class="pm-min-meta">
+              <span>${originBadgeLabel()}</span>
+              <span>${svNm} · ${brNm}</span>
+              <span>${L("초임", "Initial", "初任")}: ${firstPost}</span>
+              <span>${L("복무 1년차 (23세) · 봄", "Year 1 of service (age 23) · Spring", "服務1年目(23歳)・春")}</span>
+              ${career.heritageParent ? `<span style="background:rgba(216,178,71,.28);color:#5c3d08;font-weight:800">🗡️ ${escapeTitle(career.heritageParent)} ${L("장관 가문 2세", "— second generation of a general-officer family", "将官家系2世")}</span>` : ""}
+            </div>
+          </div>
+        </div>
+        <div class="pm-sign"><div class="pm-date">${L(`${dt.getFullYear()}년 3월 1일`, `1 Mar ${dt.getFullYear()}`, `令和${dt.getFullYear() - 2018}年3月1日`)}</div><div class="pm-sg"><span>${L("방위대신", "Minister of Defense", "防衛大臣")}</span><img src="${officialSignSrc("potus")}" class="pm-sig-img" data-signer="potus" alt="${L("서명", "Signature", "署名")}"><i>防衛大臣印</i></div></div>
+        <button id="promoOk">${preview ? L("미리보기 닫기", "Close Preview", "プレビューを閉じる") : L("엄숙히 선서합니다 — 첫 부임지로 출발", "I swear solemnly — depart for first posting", "厳粛に宣誓します — 初任地へ出発")}</button>
+      </div></div>`
     : `<div class="pm-doc pm-min"><div class="pm-pg on" data-pg="1">
         <div class="pm-min-crest">✦ 將 校 任 官 式 ✦</div>
         <div class="pm-h">대 한 민 국 국 군</div>
@@ -1709,6 +1743,14 @@ function originBadgeLabel() {
     return "Service Academy (West Point / USNA / USAFA)";
   }
   const id = c?.id || "academy";
+  if (isJP()) {
+    const jb = id === "army3" ? L("부내 선발 간부후보생", "Internal officer candidate", "部内選抜幹部候補生")
+      : id === "short" ? L("일반 간부후보생", "General officer candidate", "一般幹部候補生")
+      : id === "aviationAcademy" ? L("방위대학교 (항공 요원)", "National Defense Academy (aviation)", "防衛大学校(航空要員)")
+      : id === "aviationOther" ? L("항공학생 (조종사)", "Aviation student (pilot)", "航空学生(操縦士)")
+      : L("방위대학교 (정규 장기)", "National Defense Academy (career)", "防衛大学校(長期)");
+    return c?.longTermSelected ? `${jb} · ${L("장기복무 전환", "career conversion", "長期勤務へ転換")}` : jb;
+  }
   const base = id === "army3" ? "육군3사관학교"
     : (id === "short" || id === "aviationOther") ? "학사장교·후보생"
     : id === "aviationAcademy" ? "해·공군사관학교"
@@ -1924,6 +1966,14 @@ function careerRouteSummary() {
   } catch { return ""; }
 }
 
+/* promo_week 열에는 "100000 + 현 계급 도달까지의 복무 개월"을 저장한다. 예전 기록(주 단위 값)은 보는 사람의 기록과 무관하게 같은 값이 나오도록 기본 환산으로만 읽는다. */
+const PW_OFF = 100000;
+const promoMonthsOf = (v) => { const n = Number(v) || 0; return n >= PW_OFF ? n - PW_OFF : careerMonths(n, {}); };
+function promoMonthsNow(entry, g) {
+  if (!entry) return careerMonths(dutyState().week || 1);
+  const before = Object.fromEntries(Object.entries(career.rankWeeks || {}).filter(([gr]) => +gr < g));
+  return careerMonths(entry.turn || 1, before);
+}
 function currentOnlineRecord() {
   const svk = serviceOf(staff.branch);
   const g = career.discharged?.g ?? myGrade();
@@ -1947,7 +1997,7 @@ function currentOnlineRecord() {
     ending_title: endT,
     chapter: chap,
     board_avg: boardAverage(),
-    promo_week: promoEntry?.turn || dutyState().week || 1,
+    promo_week: PW_OFF + promoMonthsNow(promoEntry, g),
     approval: presidentApproval(),
     hardcore: hardcoreValid(),
     easy_run: !!career.easyRun,
@@ -1967,7 +2017,7 @@ function rankSorted(rows) {
   let list = (rows || []).filter((r) => !isExcludedLeaderboardName(r?.name));
   if (globalFilter !== "all") list = list.filter((r) => r.nation === globalFilter);
   if (globalHardcoreOnly) list = list.filter((r) => r.hardcore);
-  const bavg = (r) => Number(r.board_avg || 0), pw = (r) => Number(r.promo_week || 9999);
+  const bavg = (r) => Number(r.board_avg || 0), pw = (r) => (r.promo_week ? promoMonthsOf(r.promo_week) : 99999);
   if (globalSort === "board") list = list.filter((r) => bavg(r) > 0).sort((a, b) => bavg(b) - bavg(a) || b.grade - a.grade || pw(a) - pw(b));
   else if (globalSort === "speed") list.sort((a, b) => b.grade - a.grade || pw(a) - pw(b) || bavg(b) - bavg(a));
   else if (globalSort === "pres") list = list.filter((r) => Number(r.approval || 0) > 0).sort((a, b) => b.approval - a.approval || bavg(b) - bavg(a));
@@ -1998,7 +2048,7 @@ function globalRankHTML() {
     const isMe = r.player_id === myPid;
     const medalRank = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}`;
     const tags = `${r.hardcore ? `<span style="margin-left:5px;padding:1px 6px;border-radius:4px;background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.5);color:#fca5a5;font-size:10px">🔥 하드코어</span>` : ""}${r.ending_title ? `<span style="margin-left:5px;padding:1px 6px;border-radius:4px;background:rgba(242,202,92,.18);border:1px solid rgba(242,202,92,.45);color:#fde68a;font-size:10px">${escapeTitle(r.ending_title)}</span>` : ""}`;
-    const speed = r.promo_week ? serviceDuration(careerMonths(r.promo_week)) : "—";
+    const speed = r.promo_week ? serviceDuration(promoMonthsOf(r.promo_week)) : "—";
     return `<tr style="background:${isMe ? "rgba(242,202,92,.14)" : idx % 2 ? "rgba(255,255,255,.02)" : "transparent"};${isMe ? "outline:1px solid rgba(242,202,92,.6);" : ""}">
       <td style="padding:7px 8px;text-align:center;font-weight:800;color:${idx < 3 ? "#fde68a" : "#cbd5e1"}">${medalRank}</td>
       <td style="padding:7px 8px">${r.nation === "us" ? "🇺🇸" : r.nation === "jp" ? "🇯🇵" : "🇰🇷"} <span style="font-size:10.5px;color:#93c5fd">${svcBadge(r.service)}</span></td>
@@ -2039,7 +2089,7 @@ function globalRankHTML() {
         <button type="button" data-gsync="1" style="padding:5px 11px;border-radius:6px;border:1px solid rgba(242,202,92,.55);background:rgba(242,202,92,.16);color:#ffe082;font-size:11.5px;font-weight:700;cursor:pointer">🔄 내 기록 등록 · 새로고침</button>
       </div>
     </div>
-    <div style="font-size:11.5px;color:#94a3b8">${cat[2]}${myRankIdx >= 0 ? ` · <b style="color:#fde68a">내 순위 ${myRankIdx + 1}위 / ${list.length}명</b>` : ""} · 내 기록: 심사 평균 ${me.board_avg ? `${me.board_avg}점` : "—"} · 도달 ${serviceDuration(careerMonths(me.promo_week))}${me.approval ? ` · 지지율 ${me.approval}%` : ""}</div>
+    <div style="font-size:11.5px;color:#94a3b8">${cat[2]}${myRankIdx >= 0 ? ` · <b style="color:#fde68a">내 순위 ${myRankIdx + 1}위 / ${list.length}명</b>` : ""} · 내 기록: 심사 평균 ${me.board_avg ? `${me.board_avg}점` : "—"} · 도달 ${serviceDuration(promoMonthsOf(me.promo_week))}${me.approval ? ` · 지지율 ${me.approval}%` : ""}</div>
     <div style="overflow-x:auto;border:1px solid rgba(148,163,184,.22);border-radius:8px;background:rgba(10,16,26,.72)">
       <table style="width:100%;border-collapse:collapse;font-size:12px">
         <thead>
@@ -2750,7 +2800,7 @@ function renderHQ() {
   };
   const row = (g) => 3 + (10 - g), colOf = (k) => 2 + COLS.indexOf(k);
   let grid = `<svg class="hq-lines"></svg><div class="hq-band hq-hd" style="grid-row:1;grid-column:1"></div>${COLS.map((k) => `<div class="hq-ch ${CK[k]}" style="grid-row:1;grid-column:${colOf(k)}">${orgTx(CH[k])}</div>`).join("")}`
-    + `<div class="hq-band hq-min" style="grid-row:2;grid-column:1"><b>${isUS() ? "펜타곤" : isJP() ? "방위성" : "국방부"}</b></div><div class="hq-cell cm big" data-n="min" style="grid-row:2;grid-column:${colOf("jcs")}"><div class="hq-post min${career.minister ? "" : " vac"}"><b>${isUS() ? "미 국방장관 (SecDef)" : isJP() ? "방위대신" : "국방부장관"}</b><span>${career.minister ? `${cmdr.name} (예비역 ${rankLabel(myGrade(), svk)})` : isUS() ? "대통령 지명 · 상원 인준 — 대장(O-10)부터 제청 가능" : "예비역 장성 중 대통령 임명 — 대장부터 제청 가능"}</span></div></div>`
+    + `<div class="hq-band hq-min" style="grid-row:2;grid-column:1"><b>${isUS() ? "펜타곤" : isJP() ? "방위성" : "국방부"}</b></div><div class="hq-cell cm big" data-n="min" style="grid-row:2;grid-column:${colOf("jcs")}"><div class="hq-post min${career.minister ? "" : " vac"}"><b>${isUS() ? "미 국방장관 (SecDef)" : isJP() ? "방위대신" : "국방부장관"}</b><span>${career.minister ? `${cmdr.name} (예비역 ${rankLabel(myGrade(), svk)})` : isUS() ? "대통령 지명 · 상원 인준 — 대장(O-10)부터 제청 가능" : isJP() ? L("문민 정치가가 임명 — 자위대 편에서는 추후 업데이트", "Appointed from civilian politicians — coming in a later update", "文民政治家が任命 — 自衛隊編は今後のアップデート予定") : "예비역 장성 중 대통령 임명 — 대장부터 제청 가능"}</span></div></div>`
     + `<div class="hq-box" style="grid-row:${row(5)} / ${row(0) + 1};grid-column:${colOf("ops")} / ${colOf("air") + 1}"><span>${orgTx(SO.box)}</span></div>`;
   for (let g = 10; g >= 0; g--) {
     grid += `<div class="hq-band${g % 2 ? "" : " alt"}${g === rk ? " mine" : ""}" style="grid-row:${row(g)};grid-column:1">${insignia(g, 11)}<b>${rankLabel(g, svk)}</b></div>`;
@@ -2865,6 +2915,7 @@ function openTitleHub(enlist = false, nation = natKey()) {
   $("#topbar").style.display = "none";
   $("#titleHub").classList.add("on");
   renderTitleHub();
+  refreshI18n();
   showcase(flagshipId());
 }
 $("#titleHub")?.addEventListener("click", async (e) => {
@@ -2905,7 +2956,7 @@ $("#titleHub")?.addEventListener("click", async (e) => {
   const typedName = $("#thName")?.value;
   if (typedName != null) thName = typedName;
   if (a.startsWith("lang:")) { setLang(a.slice(5)); syncLangSw(); renderTitleHub(); return; }
-  if (a.startsWith("nat:")) { thNation = a.slice(4); thRoute = ""; renderTitleHub(); return; }
+  if (a.startsWith("nat:")) { thNation = a.slice(4); thRoute = ""; renderTitleHub(); refreshI18n(); return; }
   if (a.startsWith("svc:")) { thSvc = a.slice(4); renderTitleHub(); return; }
   if (a.startsWith("br:")) { thBr = a.slice(3); thRoute = ""; renderTitleHub(); return; }
   if (a.startsWith("face:")) { thFace = +a.slice(5); renderTitleHub(); return; }
