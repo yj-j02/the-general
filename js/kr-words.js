@@ -36,7 +36,7 @@ export const KR_WORDS = {
   "갑판사관": ["Deck Officer", "甲板士官"], "관측반장": ["Observation Team Leader", "観測班長"], "부포대장": ["Deputy Battery Commander", "副中隊長"], "호위함": ["Frigate", "護衛艦"],
   "통신관": ["Communications Officer", "通信長"], "원수": ["Marshal", "元帥"], "육군원수": ["Army Marshal", "陸軍元帥"], "해군원수": ["Navy Marshal", "海軍元帥"], "공군원수": ["Air Force Marshal", "空軍元帥"],
   "교육생": ["Trainee", "教育生"], "조종사": ["Pilot", "操縦士"], "관제사": ["Controller", "管制官"], "통제관": ["Controller", "統制官"], "수도방위사령관": ["Capital Defense Commander", "首都防衛司令官"],
-  "한미연합사": ["ROK-US Combined Forces Command", "韓米連合軍司令部"], "작전사": ["Operations Command", "作戦司令部"], "함대사": ["Fleet Command", "艦隊司令部"], "잠수함사": ["Submarine Force Command", "潜水艦司令部"],
+  "한미연합사": ["ROK-US Combined Forces Command", "韓米連合軍司令部"], "지상작전사": ["Ground Operations Command", "地上作戦司令部"], "지작사": ["Ground Ops Cmd", "地作司"], "지상작전사령부": ["Ground Operations Command", "地上作戦司令部"], "해군작전사": ["Naval Operations Command", "海軍作戦司令部"], "공군작전사": ["Air Operations Command", "空軍作戦司令部"], "작전사": ["Operations Command", "作戦司令部"], "함대사": ["Fleet Command", "艦隊司令部"], "잠수함사": ["Submarine Force Command", "潜水艦司令部"],
   "미사일방어사": ["Missile Defense Command", "ミサイル防衛司令部"], "미사일방어사령관": ["Missile Defense Commander", "ミサイル防衛司令官"], "초계함": ["Corvette", "哨戒艦"], "방공": ["Air Defense", "防空"],
   "방공관제단": ["Air Defense Control Group", "防空管制団"], "항공정보단": ["Aviation Intelligence Group", "航空情報団"], "방공유도탄여단": ["Air Defense Missile Brigade", "防空誘導弾旅団"],
   "방공유도탄전대장": ["Air Defense Missile Wing Commander", "防空誘導弾群長"], "전술항공통제전대장": ["Tactical Air Control Wing Commander", "戦術航空統制群長"], "방위사업청": ["Defense Acquisition Program Administration", "防衛事業庁"],
