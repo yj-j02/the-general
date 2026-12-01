@@ -59,7 +59,8 @@ export function preview(g, xp, title, br, svc, d = dutyState()) {
   const waitWeeks = Math.max(0, b.needWk - b.weeks, retryWeek - d.week);
   const kind = track(title, br),
     cmd = (tours.cmd || 0) + Number(kind === "cmd"),
-    joint = (tours.joint || 0) + Number(kind === "joint");
+    joint = (tours.joint || 0) + Number(kind === "joint"),
+    staffT = (tours.staff || 0) + Number(kind === "staff");
   const legacy = career.boardLegacyGrade === g,
     gap =
       g === 5 && !legacy
@@ -68,7 +69,7 @@ export function preview(g, xp, title, br, svc, d = dutyState()) {
             ? 10
             : 0
           : !cmd
-            ? 8
+            ? (staffT >= 2 ? 3 : 8) /* 참모 경력 2회 이상이면 지휘 경력 공백 감점을 줄인다 */
             : 0
         : 0;
   const senior = g >= 2;
@@ -89,8 +90,10 @@ export function preview(g, xp, title, br, svc, d = dutyState()) {
   const moraleBonus =
     senior ? Math.round(bound(((d.morale ?? 70) - 70) / 15, 2)) : 0;
   const routeMod = commissionMod(g);
+  /* 참모 루트 이점 (2026-12 피드백): 참모 경력도 심사에 반영 — 지휘+참모 균형, 사관학교 출신 참모 가산 */
+  const staffBonus = g >= 3 ? Math.min(6, staffT * (g >= 5 ? 2 : 1)) + (cmd && staffT ? 3 : 0) : 0;
   const bonus =
-    (cmd && joint ? 5 : 0) + (tours.edu && g >= 3 ? (g >= 5 ? 6 : 3) : 0) + moraleBonus + Math.max(0, routeMod.delta);
+    staffBonus + (cmd && joint ? 5 : 0) + (tours.edu && g >= 3 ? (g >= 5 ? 6 : 3) : 0) + moraleBonus + Math.max(0, routeMod.delta);
   const penalty =
     bound(
       (d.auditByGrade?.[g] || 0) * 4 + ((d.lowMoraleWeeks || 0) >= 2 ? 4 : 0),
@@ -136,6 +139,8 @@ export function preview(g, xp, title, br, svc, d = dutyState()) {
     score,
     bonus,
     moraleBonus,
+    staffBonus,
+    staffTours: staffT,
     penalty,
     season,
     seats,

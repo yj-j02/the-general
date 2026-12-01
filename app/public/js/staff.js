@@ -109,10 +109,14 @@ export const BRANCH_LOCK = {
   "전투비행단장": "plt", "공중전투사령관": "plt", "항공작전전대장": "plt", "F-35A 비행대대장": "plt",
   "방공유도탄여단장": "sam", "미사일방어사령관": "sam", "방공유도탄전대장": "sam", "패트리어트 대대장": "sam",
   "방공관제사령관": "tac", "방공관제사 부사령관": "tac", "전술항공통제전대장": "tac",
+  /* 군수·정비·획득 계통 전문 보직 (2026-12 피드백: 보병이 군수사령관이 되는 문제) — 공병·획득 계통만, 보병은 전과해야 가능 */
+  "군수사령관": ["eng", "acq"], "해군군수사령관": ["acq", "sea"], "공군군수사령관": ["acq", "plt", "sam", "tac"],
+  "전력기획처장": ["acq", "pol"],
 };
+const lockList = (need) => [].concat(need || []);
 /** 임관 병과 (캐릭터 생성 때 저장, 옛 저장은 client.js가 약력에서 복원) */
 export const originBranch = () => normBranch(staff.origin || staff.branch);
-export const lockedOut = (title) => { const need = BRANCH_LOCK[title]; return !!need && need !== originBranch(); };
+export const lockedOut = (title) => { const need = lockList(BRANCH_LOCK[title]); return need.length > 0 && !need.includes(originBranch()); };
 
 /** 같은 계급 안에서 갈 수 있는 다른 보직 (진급 때 보직 선택지 + 순환 보직 인사명령). 게임용 단순화 — 실제 편제와 다를 수 있다. */
 export const ALT_POSTS = {
@@ -150,7 +154,7 @@ export const curBranches = () => (isUS() ? US_BRANCHES : BRANCHES);
 export const curFlagPosts = () => (isUS() ? allUsFlagPosts : allKrFlagPosts);
 
 export function flagPostsForTrack(grade, branch, service) {
-  const posts = curFlagPosts().filter(post => post.g === grade && (post.svc === service || post.svc === "joint") && (!lockedOut(post.t) || BRANCH_LOCK[post.t] === normBranch(branch)));
+  const posts = curFlagPosts().filter(post => post.g === grade && (post.svc === service || post.svc === "joint") && (!lockedOut(post.t) || lockList(BRANCH_LOCK[post.t]).includes(normBranch(branch))));
   const track = curBranches()[branch];
   const ownTitle = track?.t[grade];
   // Shared titles such as service chief can continue any branch in that service.
