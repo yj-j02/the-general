@@ -4,7 +4,7 @@ import { openingDuty, openingEvent } from "./army-opening.js";
 // 3군 장교 커리어 성장기 (소위 → 대장): 주간 직무·훈련 결재, 계급장 성장 시각화, 위기 3대 대응(위임 / FM 작전 / 3D 직접 개입).
 import { SERVICES, BRANCHES, normBranch, serviceOf, careerTitle, staff, isUS, isJP, curFlagPosts, curBranches } from "./staff.js";
 import { usNpcName } from "./us-ranks.js";
-import { jpRankName } from "./lang.js";
+import { jpRankName, jpTermsDeep } from "./lang.js";
 import { JP_EVENTS, JP_CRISES, jpNpcName } from "./jp-data.js";
 import { recordEval, evalOf, board, FOCUS, letter, addRankWeek, weeksOf, minWeeks } from "./service.js";
 import { career, saveCareer, awardMedals } from "./career.js";
@@ -13,6 +13,7 @@ import { bossMod, RIVAL_EVENTS, pickRivalEvent, allyBonus } from "./relations.js
 import { ARC_EVENTS, pickRivalArc, applyArcChoice } from "./rival-arcs.js";
 import { currentRankArc } from "./rank-arcs.js";
 import { warroomById, pickWarroom } from "./warroom.js";
+import { KR_BRANCH_STORIES, KR_RANK_STORIES, KR_STORY_LIST } from "./kr-stories.js";
 
 export const STANCES = {
   hard: { n: "🔥 실전 강훈", d: "XP +15% · 평정 +3 / 매 안건 사기 −4 · 차질 위험↑" },
@@ -464,6 +465,13 @@ function drawEvents(d, svc, grade, playerPost = "") {
   const role = postRole(playerPost);
   const rolePool = (ROLE_EVENTS[role] || []).filter((e) => gClamped >= e[2] && gClamped <= e[3] && !recentSet.has(e[0]));
   if (rolePool.length && Math.random() < 0.7) out.push(rolePool[(Math.random() * rolePool.length) | 0][0]); /* 보직에 맞는 안건을 먼저 */
+  if (!us && !jp) {
+    /* 한국군: 내 병과의 보직별 이야기와 계급별 공통 결재를 먼저 채운다 */
+    const br = normBranch(staff.branch), inRange = (e) => gClamped >= e[2] && gClamped <= e[3] && !recentSet.has(e[0]) && !out.includes(e[0]);
+    const brPool = (KR_BRANCH_STORIES[br] || []).filter(inRange), rkPool = KR_RANK_STORIES.filter(inRange);
+    if (out.length < 2 && brPool.length && Math.random() < 0.65) out.push(brPool[(Math.random() * brPool.length) | 0][0]);
+    if (out.length < 2 && rkPool.length && Math.random() < 0.5) out.push(rkPool[(Math.random() * rkPool.length) | 0][0]);
+  }
   while (out.length < 2 && copy.length) { const pk = copy.splice((Math.random() * copy.length) | 0, 1)[0][0]; if (!out.includes(pk)) out.push(pk); }
   d.recent = [...(d.recent || []), ...out].slice(-6);
   const opening = currentOpening(d, svc, grade);
@@ -753,8 +761,9 @@ export function ensureDuty(svc, grade, playerPost = "") {
   return d;
 }
 
-export function dutyEventById(id) { return EVENTS.find((e) => e[0] === id) || US_EVENTS.find((e) => e[0] === id) || JP_EVENTS.find((e) => e[0] === id) || ROLE_EVENT_LIST.find((e) => e[0] === id); }
-export function dutyCrisisById(id) { return CRISES.find((c) => c.id === id) || US_CRISES.find((c) => c.id === id); }
+const rawEventById = (id) => EVENTS.find((e) => e[0] === id) || US_EVENTS.find((e) => e[0] === id) || JP_EVENTS.find((e) => e[0] === id) || ROLE_EVENT_LIST.find((e) => e[0] === id) || KR_STORY_LIST.find((e) => e[0] === id);
+export function dutyEventById(id) { const e = rawEventById(id); return e && isJP() ? jpTermsDeep(e, serviceOf(staff.branch)) : e; }
+export function dutyCrisisById(id) { const c = CRISES.find((x) => x.id === id) || US_CRISES.find((x) => x.id === id) || JP_CRISES.find((x) => x.id === id); return c && isJP() ? jpTermsDeep(c, serviceOf(staff.branch)) : c; }
 
 export function rivalEligible(rival, week) {
   if (rival?.retired) return false;
