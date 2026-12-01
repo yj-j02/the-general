@@ -65,5 +65,6 @@ export const RULES = [
   [/메뉴/g, "Menu", "メニュー"], [/대한민국 국기/g, "Flag of South Korea", "韓国国旗"], [/정복 초상/g, "dress uniform portrait", "正装肖像"], [/이름 · 초상화 변경/g, "Change name · portrait", "名前・肖像の変更"],
   [/내 기록 등록 · 새로고침/g, "Register my record · Refresh", "自分の記録を登録・更新"],
   [/인사기록/g, "Service Record", "人事記録"], [/약력/g, "Bio", "略歴"], [/장교/g, "Officer", "将校"], [/임관/g, "Commissioned", "任官"],
+  [/초임 (.+?) 임관장/g, "Commission Certificate ($1)", "初任 $1 任官状"],
   [/(\d+)개월/g, "$1 mo", "$1か月"], [/(\d+)회/g, "$1×", "$1回"], [/(\d+)명/g, "$1", "$1名"], [/(\d+)건/g, "$1", "$1件"], [/(\d+)세/g, "age $1", "$1歳"],
 ];
