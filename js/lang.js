@@ -126,6 +126,18 @@ export function translatePost(title, l = lang) {
 
 /* ───────────── UI 문구 사전 (한국어 원문 → en, ja) ───────────── */
 const D = {
+  "매주 서류가 올라옵니다. 제목과 상황을 읽고 아래 선택지 중 하나로 결재합니다.": ["New papers arrive every week. Read the title and situation, then approve one of the options below.", "毎週書類が上がってきます。題名と状況を読み、下の選択肢から一つを選んで決裁します。"],
+  "선택지마다 근무평정·부대 사기·긴장도에 주는 효과가 다릅니다. 결과는 결재 직후 초록 결과 줄에 나옵니다.": ["Each option affects performance rating, unit morale and tension differently. The result appears in the green result line right after you approve.", "選択肢ごとに勤務評定・部隊士気・緊張度への影響が異なります。結果は決裁直後に緑の結果欄に表示されます。"],
+  "근무평정과 사기, 긴장도가 진급심사에 쓰입니다. 긴장도가 높으면 비상사태가 생길 수 있습니다.": ["Performance rating, morale and tension feed into promotion review. High tension can trigger an emergency.", "勤務評定・士気・緊張度は昇進審査に使われます。緊張度が高いと非常事態が起きることがあります。"],
+  "서류를 모두 처리하면 이 버튼으로 다음 주를 시작합니다. 키보드 단축키도 그대로 쓸 수 있습니다.": ["Once all papers are handled, use this button to start the next week. Keyboard shortcuts still work.", "書類をすべて処理したら、このボタンで次の週を始めます。キーボードショートカットもそのまま使えます。"],
+  "대위·영관·장성 때의 복무 안건 대신, 왼쪽 메뉴에서 집무실·합동워룸·전력증강·사령부인사·국회정치·커리어트랙을 오가며 임기를 운영합니다.": ["Instead of regular duty items, you run your term by moving between Office, Joint War Room, Force Buildup, HQ Personnel, Assembly & Politics and Career Track in the left menu.", "通常の勤務案件の代わりに、左メニューの執務室・合同ウォールーム・戦力増強・司令部人事・国会政治・キャリアトラックを行き来して任期を運営します。"],
+  "매주 올라오는 결재 서류를 처리합니다. 결재하면 내 서명이 들어가고, 전군 작전 교리도 여기서 언제든 바꿀 수 있습니다.": ["Handle the papers that arrive each week. Your signature is added when you approve, and you can change the military-wide doctrine here at any time.", "毎週上がってくる決裁書類を処理します。決裁すると自分の署名が入り、全軍の作戦教義もここでいつでも変更できます。"],
+  "구역별 위협 수준을 보고 증원을 배치한 뒤, 자동 위임·FM 작전·3D 직접 개입 중 하나로 위기에 대응합니다.": ["Check each zone's threat level, assign reinforcements, then respond to the crisis by auto-delegation, FM operation or direct 3D intervention.", "区域ごとの脅威度を見て増援を配置し、自動委任・FM作戦・3D直接介入のいずれかで危機に対応します。"],
+  "예산을 투입해 전력 사업을 키웁니다. LV5 사업 2개가 임기 목표입니다.": ["Invest budget to grow force programs. Two LV5 programs are the term goal.", "予算を投入して戦力事業を育てます。LV5事業2つが任期の目標です。"],
+  "함대·군 사령관을 임명하거나 교체합니다. 사령관 지휘 능력이 위임 작전의 승률을 좌우합니다.": ["Appoint or replace fleet and service commanders. Their command ability decides the win rate of delegated operations.", "艦隊・軍の司令官を任命・交代します。司令官の指揮能力が委任作戦の勝率を左右します。"],
+  "국회 청문회와 여론, 지지율을 관리합니다. 지지율은 임기 평가와 다음 단계 진출에 쓰입니다.": ["Manage Assembly hearings, public opinion and approval. Approval counts toward the term evaluation and the next chapter.", "国会の聴聞会と世論、支持率を管理します。支持率は任期評価と次の段階への進出に使われます。"],
+  "임기 성과와 다음 진로(대선 도전 등)를 확인하는 곳입니다.": ["Check your term results and next paths, such as a presidential run.", "任期の成果と次の進路(大統領選への挑戦など)を確認する場所です。"],
+  "평균 지지율 60 이상, LV5 사업 2개, 위기 방어율 80% 이상을 채우면 명예 퇴임합니다.": ["Meet average approval of 60+, two LV5 programs and a crisis defense rate of 80%+ to retire with honors.", "平均支持率60以上、LV5事業2つ、危機防衛率80%以上を満たすと名誉退任します。"],
   "✏️ 변경": ["✏️ Change", "✏️ 変更"], "다음 호봉": ["Next Step", "次の号俸"], "진급": ["Promotion", "昇進"], "근무평정 · 진급 심사": ["Performance Rating · Promotion Review", "勤務評定・昇進審査"],
   "현 보직": ["Current Post", "現補職"], "평정 없음": ["No rating", "評定なし"], "이 계급에서 아직 출격 기록이 없습니다": ["No sortie records at this rank yet", "この階級ではまだ出撃記録がありません"],
   "📋 요약 · 약력": ["📋 Summary · Bio", "📋 要約・略歴"], "복무 연표": ["Service Timeline", "服務年表"], "🎖 계급 로드맵": ["🎖 Rank Roadmap", "🎖 階級ロードマップ"], "🏅 훈장 · 표창": ["🏅 Medals · Commendations", "🏅 勲章・表彰"],
