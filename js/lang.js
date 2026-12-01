@@ -225,6 +225,7 @@ export function nt(t) {
   let svc = "army"; try { svc = jpCtx().svc || "army"; } catch {}
   return jpTerms(t, svc);
 }
+const WORD_RE = new RegExp(`(?<![가-힣])(?:${[...WORD_KEYS].sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?![가-힣])`, "g");
 const ruleCache = new Map();
 function ruleText(t) {
   if (!/[가-힣]/.test(t) || t.length > 140) return null;
@@ -232,6 +233,7 @@ function ruleText(t) {
   if (ruleCache.has(key)) return ruleCache.get(key);
   let out = t;
   for (const [re, en, ja] of RULES_SORTED) out = out.replace(re, lang === "en" ? en : ja);
+  if (/[가-힣]/.test(out)) out = out.replace(WORD_RE, (w) => JP_WORDS[w][lang === "en" ? 0 : 1]);
   const done = /[가-힣]/.test(out) ? null : out;
   ruleCache.set(key, done);
   return done;

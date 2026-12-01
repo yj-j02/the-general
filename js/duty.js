@@ -13,7 +13,7 @@ import { bossMod, RIVAL_EVENTS, pickRivalEvent, allyBonus } from "./relations.js
 import { ARC_EVENTS, pickRivalArc, applyArcChoice } from "./rival-arcs.js";
 import { currentRankArc } from "./rank-arcs.js";
 import { warroomById, pickWarroom } from "./warroom.js";
-import { KR_BRANCH_STORIES, KR_RANK_STORIES, KR_STORY_LIST } from "./kr-stories.js";
+import { KR_BRANCH_STORIES, KR_RANK_STORIES, krPostStories, KR_STORY_LIST } from "./kr-stories.js";
 
 export const STANCES = {
   hard: { n: "🔥 실전 강훈", d: "XP +15% · 평정 +3 / 매 안건 사기 −4 · 차질 위험↑" },
@@ -469,6 +469,8 @@ function drawEvents(d, svc, grade, playerPost = "") {
     /* 한국군: 내 병과의 보직별 이야기와 계급별 공통 결재를 먼저 채운다 */
     const br = normBranch(staff.branch), inRange = (e) => gClamped >= e[2] && gClamped <= e[3] && !recentSet.has(e[0]) && !out.includes(e[0]);
     const brPool = (KR_BRANCH_STORIES[br] || []).filter(inRange), rkPool = KR_RANK_STORIES.filter(inRange);
+    const postPool = krPostStories(playerPost).filter(inRange);
+    if (out.length < 2 && postPool.length && Math.random() < 0.6) out.push(postPool[(Math.random() * postPool.length) | 0][0]);
     if (out.length < 2 && brPool.length && Math.random() < 0.65) out.push(brPool[(Math.random() * brPool.length) | 0][0]);
     if (out.length < 2 && rkPool.length && Math.random() < 0.5) out.push(rkPool[(Math.random() * rkPool.length) | 0][0]);
   }
