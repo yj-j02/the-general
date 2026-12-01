@@ -12,7 +12,7 @@ for (const e of KR_STORY_LIST) {
   assert.ok(["all", "army", "navy", "air"].includes(e[1]), `${e[0]} svc`);
   assert.ok(e[2] >= 0 && e[3] <= 9 && e[2] <= e[3], `${e[0]} 계급 범위`);
   assert.equal(e[6].length, 3, `${e[0]} 선택지 3개`);
-  for (const o of e[6]) { assert.equal(o.length, 7); assert.ok(typeof o[0] === "string" && typeof o[1] === "string" && o[2] > 0 && o[3] >= 0 && o[3] <= 100, `${e[0]} 선택지 값`); }
+  for (const o of e[6]) { assert.equal(o.length, 8); assert.ok(typeof o[0] === "string" && typeof o[1] === "string" && o[2] > 0 && o[3] >= 0 && o[3] <= 100, `${e[0]} 선택지 값`); }
   assert.equal(dutyEventById(e[0])?.[0], e[0], `${e[0]} 조회`);
 }
 console.log(`이야기 ${KR_STORY_LIST.length}건 (병과 ${Object.keys(KR_BRANCH_STORIES).length}개 · 계급 공통 ${KR_RANK_STORIES.length}건) 구조 검증 통과`);

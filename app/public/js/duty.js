@@ -13,7 +13,8 @@ import { bossMod, RIVAL_EVENTS, pickRivalEvent, allyBonus } from "./relations.js
 import { ARC_EVENTS, pickRivalArc, applyArcChoice } from "./rival-arcs.js";
 import { currentRankArc } from "./rank-arcs.js";
 import { warroomById, pickWarroom } from "./warroom.js";
-import { KR_BRANCH_STORIES, KR_RANK_STORIES, krPostStories, KR_STORY_LIST } from "./kr-stories.js";
+import { KR_BRANCH_STORIES, KR_RANK_STORIES, krPostStories, KR_STORY_LIST, KR_CHAIN_STARTERS } from "./kr-stories.js";
+import { fillCast } from "./kr-cast.js";
 
 export const STANCES = {
   hard: { n: "🔥 실전 강훈", d: "XP +15% · 평정 +3 / 매 안건 사기 −4 · 차질 위험↑" },
@@ -349,7 +350,7 @@ export function dutyState() {
 export function saveDuty(d) { wr(DK, d); }
 
 function shuffle3() { const a = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
-export const dutyOptionHint = (optIdx) => (
+export const dutyOptionHint = (optIdx, o) => (o?.[7] && typeof o[7].hint === "string") ? o[7].hint : (
   optIdx === 0 ? "강경·적극 지휘 · 높은 성과 기대 / 부대 피로 누적·돌발 사고 리스크"
   : optIdx === 1 ? "교범·균형 지휘 · 안정적 임무 수행 및 부대 컨디션 관리"
   : "보수·안전 우선 · 부대 사기 회복·위험 최소화 / 소극 대응 지적 가능"
@@ -463,12 +464,19 @@ function drawEvents(d, svc, grade, playerPost = "") {
   const src = fresh.length >= 2 ? fresh : src0;
   const out = [], copy = src.slice();
   const role = postRole(playerPost);
+  d.cgrade = gClamped;
+  if (!us && !jp) { /* 한국군: 앞선 선택이 낳은 후속 안건이 기한이 되면 가장 먼저 올라온다 */
+    const S = storyState(d), dueQ = S.queue.find((q) => q.week <= d.week && rawEventById(q.id));
+    if (dueQ) { S.queue = S.queue.filter((q) => q !== dueQ); out.push(dueQ.id); }
+  }
   const rolePool = (ROLE_EVENTS[role] || []).filter((e) => gClamped >= e[2] && gClamped <= e[3] && !recentSet.has(e[0]));
   if (rolePool.length && Math.random() < 0.7) out.push(rolePool[(Math.random() * rolePool.length) | 0][0]); /* 보직에 맞는 안건을 먼저 */
   if (!us && !jp) {
     /* 한국군: 내 병과의 보직별 이야기와 계급별 공통 결재를 먼저 채운다 */
     const br = normBranch(staff.branch), inRange = (e) => gClamped >= e[2] && gClamped <= e[3] && !recentSet.has(e[0]) && !out.includes(e[0]);
     const brPool = (KR_BRANCH_STORIES[br] || []).filter(inRange), rkPool = KR_RANK_STORIES.filter(inRange);
+    const Sx = storyState(d), chPool = KR_CHAIN_STARTERS.filter((e) => inRange(e) && !Sx.seen[e[0]]);
+    if (out.length < 2 && chPool.length && !Sx.queue.length && Math.random() < 0.45) { const pk = chPool[(Math.random() * chPool.length) | 0][0]; Sx.seen[pk] = 1; out.push(pk); }
     const postPool = krPostStories(playerPost).filter(inRange);
     if (out.length < 2 && postPool.length && Math.random() < 0.6) out.push(postPool[(Math.random() * postPool.length) | 0][0]);
     if (out.length < 2 && brPool.length && Math.random() < 0.65) out.push(brPool[(Math.random() * brPool.length) | 0][0]);
@@ -764,7 +772,16 @@ export function ensureDuty(svc, grade, playerPost = "") {
 }
 
 const rawEventById = (id) => EVENTS.find((e) => e[0] === id) || US_EVENTS.find((e) => e[0] === id) || JP_EVENTS.find((e) => e[0] === id) || ROLE_EVENT_LIST.find((e) => e[0] === id) || KR_STORY_LIST.find((e) => e[0] === id);
-export function dutyEventById(id) { const e = rawEventById(id); return e && isJP() ? jpTermsDeep(e, serviceOf(staff.branch)) : e; }
+export function dutyEventById(id) {
+  const e = rawEventById(id);
+  if (!e) return e;
+  if (isJP()) return jpTermsDeep(e, serviceOf(staff.branch));
+  if (isUS()) return e;
+  const d = dutyState(), had = !!d.story?.cast;
+  const out = fillCast(e, d, d.cgrade ?? 0, serviceOf(staff.branch));
+  if (!had && d.story?.cast) saveDuty(d); /* 고정 인물 이름은 처음 한 번 정하고 저장해 계속 같은 이름으로 나온다 */
+  return out;
+}
 export function dutyCrisisById(id) { const c = CRISES.find((x) => x.id === id) || US_CRISES.find((x) => x.id === id) || JP_CRISES.find((x) => x.id === id); return c && isJP() ? jpTermsDeep(c, serviceOf(staff.branch)) : c; }
 
 export function rivalEligible(rival, week) {
@@ -906,6 +923,17 @@ function resolveOpening(d, event, choice, grade) {
 }
 
 /** Resolve a weekly duty choice with genuine risk/morale tradeoffs (no guaranteed best pick). */
+/** 연쇄 이야기 상태: d.story = { flags, queue:[{id,week}], rel:{인물:점수}, seen:{시작id:1} } */
+export const storyState = (d = dutyState()) => (d.story ??= { flags: {}, queue: [], rel: {}, seen: {} });
+function applyStoryMeta(d, meta, failed) {
+  const S = storyState(d);
+  if (meta.set) Object.assign(S.flags, meta.set);
+  if (meta.rel) for (const [k, v] of Object.entries(meta.rel)) S.rel[k] = clamp((S.rel[k] || 0) + v, -10, 10);
+  if (meta.relPeer) { const r = (d.rivals || []).find((x) => x && !x.retired); if (r) r.rel = clamp((r.rel ?? 50) + meta.relPeer, 0, 100); }
+  const nx = failed && meta.nextFail ? meta.nextFail : meta.next;
+  if (nx) S.queue.push({ id: nx[0], week: d.week + (nx[1] ?? 1) });
+}
+
 export function resolveDuty(id, optIdx, grade) {
   const d = dutyState();
   if (!d.pending.includes(id)) return null;
@@ -917,7 +945,15 @@ export function resolveDuty(id, optIdx, grade) {
   let [label, , xpBase, sc, dm, dr, headline] = o;
   const stance = d.stance || "bal", ng = ngBonuses();
   let backfired = false;
-  if (optIdx === 0) {
+  const meta = o[7] && o[7].raw ? o[7] : null;
+  if (meta) {
+    /* 연쇄 이야기: 선택지에 쓴 값을 그대로 쓰고, 위험(risk)만 부대 사기·긴장도로 가감한다 */
+    const risk = meta.risk ? clamp(meta.risk + Math.max(0, 70 - d.morale) * 0.004 + Math.max(0, d.tension - 55) * 0.002 + (stance === "hard" ? 0.04 : stance === "rest" ? -0.05 : 0), 0.03, 0.75) : 0;
+    if (risk && Math.random() < risk) {
+      backfired = true; const F = meta.fail || {};
+      sc = F.sc ?? 45; xpBase = Math.round(xpBase * (F.xp ?? 0.55)); dm = F.mor ?? -5; dr = F.rep ?? -6; headline = F.hl || `[차질] ${ev[4]} — ${headline}`;
+    } else sc = clamp(sc + (((Math.random() * 5) | 0) - 2), 30, 99);
+  } else if (optIdx === 0) {
     const stanceRisk = stance === "hard" ? 0.06 : stance === "rest" ? -0.10 : 0;
     const failProb = clamp(0.18 + stanceRisk + Math.max(0, 72 - d.morale) * 0.008 + Math.max(0, d.tension - 50) * 0.003, 0.08, 0.62);
     if (Math.random() < failProb) {
@@ -937,7 +973,7 @@ export function resolveDuty(id, optIdx, grade) {
     sc = clamp(sc + (((Math.random() * 11) | 0) - 3), 50, 68);
     dm = Math.max(dm, 5); /* 보수·안전 선택은 부대 사기를 크게 회복 */
   }
-  const bm = bossMod(grade, serviceOf(staff.branch), optIdx, backfired);
+  const bm = meta ? { dScore: 0, dMorale: 0, dRep: 0, note: "" } : bossMod(grade, serviceOf(staff.branch), optIdx, backfired);
   sc = clamp(sc + bm.dScore, 35, 99);
   dm += bm.dMorale;
   dr += bm.dRep;
@@ -947,6 +983,7 @@ export function resolveDuty(id, optIdx, grade) {
   d.rep = clamp(d.rep + dr, 0, 100);
   d.tension = clamp(d.tension + (backfired ? 5 : optIdx === 2 ? -3 : sc >= 85 ? -2 : 0), 5, 95);
   d.pending = d.pending.filter((x) => x !== id);
+  if (meta) applyStoryMeta(d, meta, backfired);
   d.headlines.unshift(`${careerDate(d.week)} · ${headline}`);
   d.headlines = d.headlines.slice(0, 12);
   if (sc >= 85 || backfired) {
