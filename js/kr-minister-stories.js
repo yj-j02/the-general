@@ -67,7 +67,7 @@ export function krMinisterStories(fx, chain, note) {
       ["답변을 피한다", "지지율 ±0 · 정치적 거리 유지", () => {}],
       ["가능성을 열어 둔다", "지지율 −2 · 오퍼 시 출마 수락 가능성 상승", (m) => { m.support -= 2; m.runOpen = true; note(m, "출마 가능성을 열어 둠"); }]], { sc: "press", chainOnly: true }],
     ["kms_offer", "대통령 선거 출마 제안", "여야 양쪽의 지도부가 장관을 찾아왔습니다. 민주함께당과 한누리당 모두 장관이 후보로 나서 주기를 바라고 있습니다. 장관직을 중도에 내려놓고 대선에 도전할 것인지 결정해야 합니다. 어느 당으로 나설지는 사퇴 후 정합니다.", [
-      ["제안 수락 · 장관직 사퇴 후 출마", "임기를 마치지 못하고 사퇴 · 대선 준비 단계로 이동 · 지지도 +", (m) => { m.resignEarly = true; m.runOpen = true; note(m, "대선 출마를 결심하고 장관직을 사퇴"); }],
+      ["제안 수락 · 장관직 사퇴 후 출마", "임기를 마치지 못하고 사퇴 · 대선 준비 단계로 이동 · 대선 인지도 +6", (m) => { m.resignEarly = true; m.runOpen = true; note(m, "대선 출마를 결심하고 장관직을 사퇴"); }],
       ["임기 완수 후 판단", "지지율 +3 · 남은 임기 동안 국방에 전념", (m) => { m.support += 3; m.offerDeferred = true; note(m, "출마 제안을 보류하고 임기 완수를 선택"); }],
       ["정중히 고사", "지지율 +5 · 사기 +1단계(2주) · 임기 후에도 출마는 가능", (m) => { m.support += 5; fx(m, "moraleAdd", 3, 2); m.offerRefused = true; note(m, "출마 제안을 고사"); }]], { chainOnly: true }],
   ];
