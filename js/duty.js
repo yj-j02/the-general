@@ -365,7 +365,89 @@ export function openingCarryover(d, event) {
   };
 }
 
-function drawEvents(d, svc, grade) {
+
+/* ── 보직 성격 분류 (2026-12 플레이어 피드백): 교육·군수·참모 보직이 전투 지휘 위기/이벤트를 받지 않도록 ── */
+const ROLE_RE = {
+  train: /교관|교육|훈련|학교|사관학교|신병|신교대|생도|학군|교육사|대학|연수|Instructor|School|Academy|Training|Cadet|Recruit|Educat|ROTC|教官|教育|学校|訓練|防衛大|幹部候補/i,
+  log: /군수|병참|보급|정비|수송|조달|획득|시설|의무|군사지원|Logistic|Supply|Sustainment|Maintenance|Quartermaster|Medical|Acquisition|補給|後方|整備|需品|輸送|調達|衛生|施設/i,
+  staff: /참모|기획|정책|정보|전략|인사|감찰|법무|비서|연락|무관|협력|편성|예산|국장|처장|실장|본부장|과장|Staff|Planner|Policy|Intelligence|Attach|Liaison|J[1-9]\b|G[1-9]\b|S[1-9]\b|幕僚|企画|政策|情報|人事|防衛部|総務|監察|連絡/i,
+};
+/** 보직명 → train(교육) > log(군수) > staff(참모) > cmd(지휘). 앞쪽 분류가 우선한다. */
+export function postRole(name = "") {
+  const t = String(name || "");
+  if (!t) return "cmd";
+  if (/사령관|부대장|단장|함장|대장$|전대장|대대장|중대장|Commander|Commanding|司令|師団長|隊長|艦長/.test(t) && !/교육사령관|교육단장|학교장|훈련단|Training|Education|教育|学校/.test(t) && !ROLE_RE.log.test(t)) return "cmd";
+  if (ROLE_RE.train.test(t)) return "train";
+  if (ROLE_RE.log.test(t)) return "log";
+  if (ROLE_RE.staff.test(t)) return "staff";
+  return "cmd";
+}
+/** 위기(전투 지휘 상황)가 이 보직에 올 수 있는가: 교육=불가, 군수·참모=전시급(긴장 80↑)에만 */
+function crisisAllowed(role, d) {
+  if (role === "cmd") return true;
+  if (role === "train") return false;
+  return (d.tension || 0) >= 80;
+}
+/** 보직 맞춤 이벤트 (형식은 EVENTS와 동일) */
+const ROLE_EVENTS = {
+  train: [
+    ["r_tr_dropout", "all", 0, 9, "교육생 한 명이 훈련 중 부상 · 교육 일정 지연", "혹서기 훈련에서 교육생 한 명이 탈진해 후송됐습니다. 교육 진도와 안전 사이에서 결정을 내려야 합니다.", [
+      ["일정을 늦추더라도 안전 규정 재점검", "평정 B+ · 경험치 +180 · 사기 +3", 180, 80, 3, 4, "교관단, 안전 우선 원칙으로 교육 일정 재조정"],
+      ["진도 유지 · 휴식만 늘려 보완", "평정 B · 경험치 +150 · 사기 −1", 150, 74, -1, 1, "교육 진도는 유지했으나 안전 점검 미흡 지적"],
+      ["교육생 개별 면담으로 원인 파악", "평정 A · 경험치 +200 · 사기 +4", 200, 86, 4, 5, "교육생 개별 면담으로 재발 방지 대책 마련"]]],
+    ["r_tr_eval", "all", 0, 9, "교육성과 평가 결과 하위 성적 다수 발생", "이번 기수 종합평가에서 하위 성적자가 많이 나왔습니다. 교육 방식을 손봐야 할까요?", [
+      ["교안 전면 개편 · 보충교육 편성", "평정 A · 경험치 +210 · 사기 +1", 210, 86, 1, 4, "교육 교안 개편과 보충교육으로 성적 향상 유도"],
+      ["평가 기준 재검토 · 교관 상호 참관", "평정 A− · 경험치 +190 · 사기 +2", 190, 83, 2, 3, "교관 상호 참관으로 교육 품질 점검"],
+      ["기존 방식 고수 · 개인 책임 강조", "평정 C+ · 경험치 +110 · 사기 −4", 110, 64, -4, -2, "교육생 책임 강조로 부대 분위기 위축"]]],
+    ["r_tr_visit", "all", 0, 9, "상급부대 교육 점검단 방문", "교육사령부 점검단이 불시에 방문합니다. 준비된 교육을 그대로 보여줄지 정리할지 정해야 합니다.", [
+      ["평소 교육 그대로 공개", "평정 A · 경험치 +200 · 사기 +2", 200, 87, 2, 5, "평소 모습 그대로 공개해 점검단 호평"],
+      ["지적될 만한 부분만 사전 정비", "평정 B+ · 경험치 +160 · 사기 0", 160, 78, 0, 1, "사전 정비로 점검 무난히 통과"],
+      ["교육생 동원 · 행사식 준비", "평정 B− · 경험치 +120 · 사기 −5", 120, 66, -5, -3, "행사식 준비 지적 · 교육생 피로 누적"]]],
+    ["r_tr_alumni", "all", 2, 9, "배출 교육생 일선 부대 평가 회신", "일선 지휘관들이 교육 수료자의 장단점을 회신했습니다. 교육과정에 어떻게 반영하시겠습니까?", [
+      ["지적사항을 교육과정에 즉시 반영", "평정 A+ · 경험치 +230 · 사기 +3", 230, 90, 3, 6, "일선 평가 반영으로 교육과정 실전성 강화"],
+      ["일부만 반영 · 중장기 과제로", "평정 B+ · 경험치 +170 · 사기 0", 170, 78, 0, 2, "장기 과제로 편성"],
+      ["참고만 하고 현행 유지", "평정 C+ · 경험치 +110 · 사기 −1", 110, 63, -1, -2, "일선 의견 미반영 지적"]]],
+  ],
+  log: [
+    ["r_lg_shortage", "all", 0, 9, "예비 부품 재고 부족 · 정비 지연", "핵심 장비의 예비 부품 재고가 바닥났습니다. 일선 부대는 가동률 저하를 호소합니다.", [
+      ["긴급 조달 요청 · 타 부대 재고 돌려쓰기", "평정 A · 경험치 +220 · 사기 +2", 220, 86, 2, 4, "긴급 조달과 재고 전환으로 가동률 회복"],
+      ["정식 절차대로 조달 · 일정 지연 사과", "평정 B+ · 경험치 +170 · 사기 −2", 170, 77, -2, 1, "절차 준수, 일선 불만 일부 발생"],
+      ["우선순위 장비만 선별 정비", "평정 A− · 경험치 +190 · 사기 0", 190, 82, 0, 3, "우선순위 선별로 핵심 전력 가동 유지"]]],
+    ["r_lg_audit", "all", 2, 9, "보급 장부와 실재고 불일치 발견", "창고 실사 결과 장부와 실재고가 맞지 않습니다. 어떻게 처리하시겠습니까?", [
+      ["즉시 보고 · 전수 실사 실시", "평정 A+ · 경험치 +230 · 사기 +1", 230, 90, 1, 6, "자진 보고와 전수 실사로 신뢰 확보"],
+      ["내부 정리 후 보고", "평정 B · 경험치 +140 · 사기 −1", 140, 70, -1, -1, "내부 정리 후 보고, 늑장 보고 지적"],
+      ["담당자 문책으로 마무리", "평정 C+ · 경험치 +110 · 사기 −6", 110, 62, -6, -3, "책임 전가 논란으로 부대 사기 저하"]]],
+    ["r_lg_convoy", "all", 0, 9, "수송 일정 충돌 · 탄약 수송과 훈련 지원 중복", "같은 날 탄약 수송과 훈련 지원 차량 요청이 겹쳤습니다.", [
+      ["상급부대 조율 · 일정 분산", "평정 A · 경험치 +210 · 사기 +2", 210, 85, 2, 4, "사전 조율로 수송 일정 분산"],
+      ["탄약 수송 우선 · 훈련 지원 축소", "평정 B+ · 경험치 +170 · 사기 −2", 170, 77, -2, 1, "안전 우선 결정, 훈련부대 불만"],
+      ["가용 차량 총동원으로 둘 다 처리", "평정 B · 경험치 +150 · 사기 −4", 150, 71, -4, 0, "무리한 동원으로 정비 부담 가중"]]],
+    ["r_lg_contract", "all", 3, 9, "군납 업체 납기 지연 · 품질 문제 제기", "납품 업체가 납기를 넘겼고 품질 문제까지 제기됐습니다.", [
+      ["계약 조항대로 지체상금 · 대체 업체 검토", "평정 A · 경험치 +220 · 사기 +1", 220, 86, 1, 5, "원칙 대응으로 조달 신뢰도 확보"],
+      ["납기 연장 협의 · 품질 보증 요구", "평정 B+ · 경험치 +180 · 사기 0", 180, 79, 0, 2, "납기 연장 협의로 원만히 해결"],
+      ["묵인하고 일정 맞추기", "평정 C · 경험치 +100 · 사기 −3", 100, 58, -3, -5, "품질 문제 묵인 정황으로 감찰 우려"]]],
+  ],
+  staff: [
+    ["r_st_brief", "all", 0, 9, "작전·계획 브리핑 자료 마감 압박", "상급 지휘관 보고 자료 마감이 하루 앞당겨졌습니다. 완성도와 시간 사이에서 선택해야 합니다.", [
+      ["핵심만 추려 정확한 자료 제출", "평정 A · 경험치 +210 · 사기 +1", 210, 86, 1, 4, "핵심 위주의 정확한 보고로 지휘관 신뢰"],
+      ["밤샘으로 전체 분량 완성", "평정 B+ · 경험치 +180 · 사기 −3", 180, 78, -3, 2, "분량은 채웠으나 참모 피로 누적"],
+      ["부서 간 역할 분담으로 병행", "평정 A− · 경험치 +190 · 사기 +2", 190, 83, 2, 3, "역할 분담으로 마감 준수"]]],
+    ["r_st_conflict", "all", 2, 9, "타 부서 참모와 방책 충돌", "인접 부서가 제시한 방책이 우리 부서 안과 충돌합니다.", [
+      ["합동 검토 회의 소집 · 절충안 도출", "평정 A+ · 경험치 +230 · 사기 +2", 230, 89, 2, 5, "협업 조율 능력 부각"],
+      ["상급자 판단에 맡김", "평정 B · 경험치 +140 · 사기 0", 140, 70, 0, 0, "판단 위임, 주도성 부족 지적"],
+      ["우리 안을 강하게 관철", "평정 B− · 경험치 +150 · 사기 −3", 150, 68, -3, -2, "부서 간 갈등 확대"]]],
+    ["r_st_intel", "all", 0, 9, "정보 판단 상충 · 위협 평가 의견 분열", "분석관들의 위협 평가가 엇갈립니다. 지휘관에게 어떻게 보고하시겠습니까?", [
+      ["상충 의견 병기 · 불확실성 명시", "평정 A+ · 경험치 +230 · 사기 +1", 230, 90, 1, 6, "불확실성을 명확히 밝힌 정직한 판단 보고"],
+      ["다수 의견으로 단일 결론 제시", "평정 B+ · 경험치 +170 · 사기 0", 170, 77, 0, 1, "단일 결론으로 의사결정 단순화"],
+      ["상급 기관 평가를 그대로 인용", "평정 B · 경험치 +140 · 사기 0", 140, 70, 0, 0, "독자 분석 부족 지적"]]],
+    ["r_st_budget", "all", 3, 9, "예산 삭감 통보 · 사업 우선순위 재조정", "내년 예산이 삭감됐습니다. 어느 사업을 지키시겠습니까?", [
+      ["전력 직결 사업 우선 · 나머지 이월", "평정 A · 경험치 +220 · 사기 0", 220, 85, 0, 4, "우선순위 명확화로 핵심 전력 사업 보전"],
+      ["전 사업 균등 삭감", "평정 B · 경험치 +150 · 사기 −1", 150, 71, -1, 0, "균등 삭감, 핵심 사업 지연"],
+      ["상급부대에 증액 건의서 제출", "평정 B+ · 경험치 +180 · 사기 +1", 180, 78, 1, 2, "증액 건의로 일부 반영"]]],
+  ],
+};
+const ROLE_EVENT_LIST = Object.values(ROLE_EVENTS).flat();
+
+function drawEvents(d, svc, grade, playerPost = "") {
   if (!d.rivals) d.rivals = mkRivals(svc);
   const us = isUS(), evSrc = us ? US_EVENTS : EVENTS, crSrc = us ? US_CRISES : CRISES;
   const gClamped = Math.min(9, grade);
@@ -376,7 +458,10 @@ function drawEvents(d, svc, grade) {
   const fresh = src0.filter((e) => !recentSet.has(e[0]));
   const src = fresh.length >= 2 ? fresh : src0;
   const out = [], copy = src.slice();
-  while (out.length < 2 && copy.length) out.push(copy.splice((Math.random() * copy.length) | 0, 1)[0][0]);
+  const role = postRole(playerPost);
+  const rolePool = (ROLE_EVENTS[role] || []).filter((e) => gClamped >= e[2] && gClamped <= e[3] && !recentSet.has(e[0]));
+  if (rolePool.length && Math.random() < 0.7) out.push(rolePool[(Math.random() * rolePool.length) | 0][0]); /* 보직에 맞는 안건을 먼저 */
+  while (out.length < 2 && copy.length) { const pk = copy.splice((Math.random() * copy.length) | 0, 1)[0][0]; if (!out.includes(pk)) out.push(pk); }
   d.recent = [...(d.recent || []), ...out].slice(-6);
   const opening = currentOpening(d, svc, grade);
   d.openingId = opening?.id ?? null;
@@ -385,7 +470,7 @@ function drawEvents(d, svc, grade) {
   d.optOrder = Object.fromEntries(out.map((id) => [id, shuffle3()]));
   d.nat = us ? "us" : "kr";
   d.tier = rankTier(gClamped);
-  d.crisis = grade >= 2 && d.week >= 3 && (d.week % 8 === 0 || ((d.tension || 0) >= 70 && Math.random() < 0.25)) ? pick(crSrc).id : null; /* 합동 위기: 대위 이상, 8주마다 또는 긴장도 70 이상일 때만 */
+  d.crisis = grade >= 2 && d.week >= 3 && crisisAllowed(role, d) && (d.week % 8 === 0 || ((d.tension || 0) >= 70 && Math.random() < 0.25)) ? pick(crSrc).id : null; /* 합동 위기: 대위 이상, 8주마다 또는 긴장도 70 이상일 때만 */
   if (d.week >= 2 && d.week % 4 === 2 && d.rivals?.length && d.rivalEventWeek !== d.week) {
     d.rivalEvent = pickRivalArc(d.rivals, gClamped) || pickRivalEvent(d.rivals, gClamped, d.week); /* 동기 이야기 화가 열려 있으면 우선 */
   }
@@ -647,18 +732,19 @@ export function ensureDuty(svc, grade, playerPost = "") {
     dirty = true;
   }
   if (syncRivalPosts(d, svc, playerPost)) dirty = true;
-  if ((d.nat && d.nat !== wantNat) || (d.tier != null && d.tier !== wantTier)) { d.pending = []; d.crisis = null; d.report = null; d.doneWeek = false; drawEvents(d, svc, grade); syncRivalPosts(d, svc, playerPost); saveDuty(d); return d; }
+  if (d.crisis && !crisisAllowed(postRole(playerPost), d)) { d.crisis = null; dirty = true; if (!d.pending?.length && !d.report) d.doneWeek = true; }
+  if ((d.nat && d.nat !== wantNat) || (d.tier != null && d.tier !== wantTier)) { d.pending = []; d.crisis = null; d.report = null; d.doneWeek = false; drawEvents(d, svc, grade, playerPost); syncRivalPosts(d, svc, playerPost); saveDuty(d); return d; }
   const openingId = currentOpening(d, svc, grade)?.id ?? null;
   if ((d.openingId ?? null) !== openingId && !d.doneWeek && !d.report && !d.crisis) {
-    drawEvents(d, svc, grade);
+    drawEvents(d, svc, grade, playerPost);
     return d;
   }
-  if (!d.pending || (!d.pending.length && !d.crisis && !d.report && !d.doneWeek)) { drawEvents(d, svc, grade); syncRivalPosts(d, svc, playerPost); saveDuty(d); return d; }
+  if (!d.pending || (!d.pending.length && !d.crisis && !d.report && !d.doneWeek)) { drawEvents(d, svc, grade, playerPost); syncRivalPosts(d, svc, playerPost); saveDuty(d); return d; }
   if (dirty) saveDuty(d);
   return d;
 }
 
-export function dutyEventById(id) { return EVENTS.find((e) => e[0] === id) || US_EVENTS.find((e) => e[0] === id); }
+export function dutyEventById(id) { return EVENTS.find((e) => e[0] === id) || US_EVENTS.find((e) => e[0] === id) || ROLE_EVENT_LIST.find((e) => e[0] === id); }
 export function dutyCrisisById(id) { return CRISES.find((c) => c.id === id) || US_CRISES.find((c) => c.id === id); }
 
 export function rivalEligible(rival, week) {
@@ -876,16 +962,27 @@ export function resolveReport(choiceIdx, grade) {
     if (routine) msg = "정례 보고 제출 · 평정 72점 · 군내 평판 +6 · 부대 사기 +3";
     d.headlines.unshift(`${careerDate(d.week)} · ${routine ? "정례 보고 제출" : "[군내 평판] 투명한 지휘 보고로 상급부대·부하 신뢰 확보"}`);
   } else if (choiceIdx === 1) {
-    const caught = Math.random() < 0.18;
+    /* 은폐 누적 (2026-12 피드백): 덮어둔 문제(hidden)가 쌓일수록 적발 확률·타격이 커지고, 터진 뒤에도 일부가 남아 후폭풍이 반복된다. */
+    const hidden = d.hidden || 0;
+    const caught = Math.random() < Math.min(0.7, 0.18 + hidden * 0.09);
     if (caught) {
-      (d.auditByGrade ??= {})[grade] = (d.auditByGrade[grade] || 0) + 1;
-      sc = 44; dm = -4; dr = -10; msg = "성과 과장·축소 보고 감찰 적발! — 평정 44점 · 평판 −10";
-      d.headlines.unshift(`${careerDate(d.week)} · [감찰 경고] 허위·축소 보고 정황 포착 — 인사 평정 감점`);
+      const sev = 1 + Math.floor(hidden / 2);
+      (d.auditByGrade ??= {})[grade] = (d.auditByGrade[grade] || 0) + sev;
+      sc = Math.max(24, 44 - hidden * 4); dm = -4 - Math.min(8, hidden); dr = -10 - hidden * 3;
+      msg = hidden
+        ? `누적된 은폐 ${hidden}건이 한꺼번에 드러났습니다 — 감찰 ${sev}회분 감점 · 평정 ${sc}점 · 평판 ${dr}`
+        : "성과 과장·축소 보고 감찰 적발! — 평정 44점 · 평판 −10";
+      d.headlines.unshift(`${careerDate(d.week)} · [감찰 경고] ${hidden ? "과거 보고 누락·축소 건 연쇄 적발" : "허위·축소 보고 정황 포착"} — 인사 평정 감점`);
+      d.hidden = hidden >= 3 ? Math.ceil(hidden / 2) : 0; /* 큰 건은 의혹이 남는다 */
+      d.backlashWeek = d.week + 3 + ((Math.random() * 4) | 0); /* 후속 조사 예약 */
     } else {
       sc = 88; dm = -1; dr = 2; msg = "성과 중심 보고 통과 — 단기 평정 +88점 (감찰 미적발)";
+      d.hidden = hidden + 1; /* 덮었을 뿐 사라진 게 아니다 */
+      if (d.hidden >= 2) msg += ` · (은폐 누적 ${d.hidden}건 — 위험 증가)`;
       d.headlines.unshift(`${careerDate(d.week)} · [성과 보고] 우수 지휘 성과로 상급부대 호평`);
     }
   } else {
+    d.hidden = (d.hidden || 0) + 1;
     sc = 78; dm = -8; dr = -4; msg = "현장 실무자 책임 전가 — 단기 평정 방어 · 부대 사기 −8";
     d.headlines.unshift(`${careerDate(d.week)} · [부대 여론] 지휘관 책임 전가 논란으로 사기 저하`);
   }
@@ -960,8 +1057,22 @@ export function nextDutyWeek(svc, grade, playerPost = "") {
     (career.tours ??= {}).edu=true; saveCareer(); d.rep=Math.min(100,d.rep+6);
   }
   d.tension = clamp(d.tension + (Math.random() < 0.45 ? 3 : -1), 5, 95);
+  /* 은폐 후폭풍: 덮어둔 문제가 있으면 매주 소규모 폭로 위험, 예약된 후속 조사 주차엔 확정 발생 */
+  if ((d.hidden || 0) > 0 && d.week > 4) {
+    const due = d.backlashWeek && d.week >= d.backlashWeek;
+    if (due || Math.random() < Math.min(0.12, 0.02 * d.hidden)) {
+      const sev = Math.max(1, Math.min(3, Math.ceil(d.hidden / 2)));
+      (d.auditByGrade ??= {})[grade] = (d.auditByGrade[grade] || 0) + (sev > 1 ? 1 : 0);
+      d.rep = clamp(d.rep - 3 * sev, 0, 100); d.morale = clamp(d.morale - 2 * sev, 10, 100);
+      d.headlines.unshift(`${careerDate(d.week)} · [후폭풍] ${due ? "감찰 후속 조사 — 과거 보고 불일치 추가 확인" : "부하·타 부서 증언으로 과거 보고 의혹 불거짐"} (평판 −${3 * sev})`);
+      d.headlines = d.headlines.slice(0, 12);
+      d.last = "과거 은폐 건의 후폭풍이 이어지고 있습니다";
+      d.hidden = Math.max(0, d.hidden - 1);
+      d.backlashWeek = d.hidden > 0 ? d.week + 4 + ((Math.random() * 5) | 0) : 0;
+    }
+  }
   tickRivals(d, grade, svc, playerPost);
-  drawEvents(d, svc, grade);
+  drawEvents(d, svc, grade, playerPost);
   syncRivalPosts(d, svc, playerPost);
   saveDuty(d);
   return d;
