@@ -170,7 +170,7 @@ export function usPresHTML() {
   return `<div class="mn dm-shell" style="${bgStyle}">
     ${progress}
     <div class="mn-top dm-top">
-      <div class="mt">${s.term > 0 ? `<img class="us-president-mark" src="img/us_potus_mark.png" alt="미국 대통령 표장">` : ""}<span>직책</span><b>${esc(s.phase === "end" ? (s.term ? "전직 미국 대통령" : "전직 후보") : s.phase === "inauguration" ? "미국 대통령 당선인" : s.term ? "미국 대통령" : s.phase === "prologue" ? "전직 공직자" : "대선 후보")}</b><small>${s.party === "red" ? "리버티당" : s.party === "blue" ? "유니언당" : "정당 선택 전"}</small></div>
+      <div class="mt">${s.term > 0 ? `<img class="us-president-mark" src="img/us_potus_mark.png" alt="가상 대통령 표장">` : ""}<span>직책</span><b>${esc(s.phase === "end" ? (s.term ? "전직 미국 대통령" : "전직 후보") : s.phase === "inauguration" ? "미국 대통령 당선인" : s.term ? "미국 대통령" : s.phase === "prologue" ? "전직 공직자" : "대선 후보")}</b><small>${s.party === "red" ? "리버티당" : s.party === "blue" ? "유니언당" : "정당 선택 전"}</small></div>
       <div class="mt"><span>단계</span><b>${esc(phaseLbl)}</b></div>
       <div class="mt"><span>지지율 (Approval)</span><b class="${s.trust >= 55 ? "g" : s.trust >= 40 ? "y" : "r"}">${s.trust}%</b></div>
       ${inWH ? `<div class="mt"><span>세계 패권 · 동맹</span><b class="${s.world >= 65 ? "g" : "y"}">${s.world}</b><small>경제 ${s.econ} · 안보 ${s.sec}</small></div><div class="mt"><span>미 의회</span><b>하원 ${s.house}/435 · 상원 ${s.senate}/100</b><small>제정 법안 ${s.laws}건</small></div>` : `<div class="mt"><span>선거인단 과반</span><b>${s.results && s.phase !== "blackout" ? `${elecSum} / 538` : "270 / 538 필요"}</b></div>`}
@@ -208,7 +208,7 @@ function usElectionCuts(kind, s) {
     cutPlace: "Washington, D.C. · Capitol & White House",
     cuts: [
       { img: "us_rally", flash: 3, who: "ELECTION NIGHT · BREAKING", text: `선거인단 ${ev} / 538석 확보! ${nm} 후보가 미합중국 대통령으로 당선되었습니다!` },
-      { img: "us_inauguration", flash: 2, card: `<img src="img/us_potus_mark.png" alt="POTUS Seal" style="height:76px;display:block;margin:0 auto 8px"><b style="color:#ffd166;letter-spacing:.12em">PRESIDENT OF THE UNITED STATES</b>`, who: `${nm} · 취임 선서`, text: "“나는 미합중국 대통령의 직무를 성실히 수행하고, 최선을 다해 미합중국 헌법을 보존·보호·수호할 것을 엄숙히 선서합니다.”" },
+      { img: "us_inauguration", flash: 2, card: `<img src="img/us_potus_mark.png" alt="Presidential emblem (fictional)" style="height:76px;display:block;margin:0 auto 8px"><b style="color:#ffd166;letter-spacing:.12em">PRESIDENT OF THE UNITED STATES</b>`, who: `${nm} · 취임 선서`, text: "“나는 미합중국 대통령의 직무를 성실히 수행하고, 최선을 다해 미합중국 헌법을 보존·보호·수호할 것을 엄숙히 선서합니다.”" },
       { img: "us_oval_office", who: "THE WHITE HOUSE · OVAL OFFICE", text: `Hail to the Chief가 울려 퍼집니다. 이제 미합중국 제${s.term}기 대통령 겸 국군통수권자(Commander-in-Chief)로서 백악관 집무를 시작합니다.` },
     ],
   };
@@ -245,7 +245,7 @@ function usElectionCuts(kind, s) {
       cuts: [
         { img: "us_press_corps", who: "FINAL PRESS CONFERENCE", text: `마지막 기자회견. 기자단이 묻습니다. "임기를 한 단어로 평가한다면?" — ${t}.` },
         { img: "us_oval_office", who: `${nm} · 퇴임 연설`, text: `${d} 오벌 오피스 책상 서랍에 후임 대통령을 위한 편지를 남깁니다.` },
-        { img: "us_inauguration", flash: fl, card: `<img src="img/us_potus_mark.png" alt="POTUS Seal" style="height:68px;display:block;margin:0 auto 8px"><b style="color:#ffd166">FORMER PRESIDENT OF THE UNITED STATES</b><br><small style="color:#fff">${t}</small>`, who: "WASHINGTON, D.C.", text: "취임식 날, 새 대통령이 선서하는 동안 조용히 의사당 계단을 내려갑니다." },
+        { img: "us_inauguration", flash: fl, card: `<img src="img/us_potus_mark.png" alt="Presidential emblem (fictional)" style="height:68px;display:block;margin:0 auto 8px"><b style="color:#ffd166">FORMER PRESIDENT OF THE UNITED STATES</b><br><small style="color:#fff">${t}</small>`, who: "WASHINGTON, D.C.", text: "취임식 날, 새 대통령이 선서하는 동안 조용히 의사당 계단을 내려갑니다." },
       ],
     };
   }
@@ -254,7 +254,7 @@ function usElectionCuts(kind, s) {
     cutPlace: "The White House · End of Term",
     cuts: [
       { img: "us_oval_office", who: `${nm} · 퇴임 연설`, text: `제${s.term}기 임기를 마치고 오벌 오피스(Oval Office) 책상 위에 후임 대통령을 위한 편지를 남깁니다.` },
-      { img: "us_inauguration", flash: 1, card: `<img src="img/us_potus_mark.png" alt="POTUS Seal" style="height:68px;display:block;margin:0 auto 8px"><b style="color:#ffd166">FORMER PRESIDENT OF THE UNITED STATES</b>`, who: "THE GENERAL · EPILOGUE", text: "신임 장교(O-1) 임관에서 미합중국 대통령까지 — 위대한 복무의 여정을 명예롭게 마무리했습니다." },
+      { img: "us_inauguration", flash: 1, card: `<img src="img/us_potus_mark.png" alt="Presidential emblem (fictional)" style="height:68px;display:block;margin:0 auto 8px"><b style="color:#ffd166">FORMER PRESIDENT OF THE UNITED STATES</b>`, who: "THE GENERAL · EPILOGUE", text: "신임 장교(O-1) 임관에서 미합중국 대통령까지 — 위대한 복무의 여정을 명예롭게 마무리했습니다." },
     ],
   };
 }
