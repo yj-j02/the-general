@@ -287,7 +287,7 @@ function applyNode(n) {
   for (const c of n.childNodes) applyNode(c);
 }
 let observer = null, pending = false;
-function retranslateAll() { if (typeof document !== "undefined" && document.body) applyNode(document.body); if (typeof document !== "undefined") document.title = lang === "en" ? "THE GENERAL — 3-Service Officer Career & Defense Simulation" : lang === "ja" ? "THE GENERAL — 三軍将校キャリア＆国防シミュレーション" : "THE GENERAL — 3군 장교 커리어 & 국방 시뮬레이션"; }
+function retranslateAll() { if (typeof document !== "undefined" && document.body) applyNode(document.body); if (typeof document !== "undefined") document.title = "THE GENERAL"; }
 export function installDomI18n() {
   if (observer || typeof MutationObserver === "undefined") return;
   document.documentElement.lang = lang;

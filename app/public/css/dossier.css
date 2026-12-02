@@ -587,3 +587,12 @@ body .dsr-page #duty-warroom.mn-paper button small { color: #ffcf9e !important; 
 @media (max-width: 720px) {
   html:not([lang="ko"]) #topbar nav .tab { white-space: normal !important; font-size: 11px !important; line-height: 1.15; overflow: hidden; text-align: center; overflow-wrap: normal !important; padding: 0 3px !important; }
 }
+
+/* ── 게임 로고 (별 + hydro 물결 두 줄): 타이틀 카드는 밝은 세로형, 상단 바는 어두운 가로형 ── */
+#titleHub .th-title.th-logo { margin: 0 0 10px; line-height: 0; }
+#titleHub .th-title.th-logo img { display: block; height: 136px; width: auto; max-width: 100%; margin: 0 auto; }
+#topbar .logo img { display: block; height: 30px; width: auto; }
+@media (max-width: 760px) {
+  #titleHub .th-title.th-logo img { height: 92px; }
+  #topbar .logo img { height: 22px; }
+}
