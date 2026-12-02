@@ -1068,7 +1068,13 @@ body.us-nat .mn-war>.mn-h:first-child { background:linear-gradient(rgba(6,12,20,
 .nat-sw button { border:0; background:transparent; color:#9db8c7; padding:5px 10px; border-radius:5px; font:700 12px "Noto Sans KR",sans-serif; cursor:pointer; transition:all .14s; white-space:nowrap; }
 /* Cinematic Title / Enlistment Hub */
 #titleHub { position:fixed; inset:0; z-index:8; display:none; align-items:center; justify-content:center; padding:28px; box-sizing:border-box; background:radial-gradient(ellipse at center, rgba(8,14,22,.32) 0%, rgba(4,8,14,.78) 100%); }
-#titleHub.on { display:flex; }
+#titleHub.on { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; overflow-y:auto; }
+#titleHub.on > .th-card { margin-top:auto; flex:none; }
+#titleHub.on > .th-card { max-height:none; overflow:visible; }
+#hydroFoot { display:flex; align-items:flex-end; gap:18px; flex:none; margin-top:18px; margin-bottom:auto; max-width:100%; box-sizing:border-box; padding:10px 6px 4px; color:#a3a3a3; font:400 11.5px/1.6 'Noto Sans KR',sans-serif; text-shadow:0 1px 3px rgba(0,0,0,.8); }
+#hydroFoot img { height:20px; width:auto; opacity:.92; flex:none; }
+#hydroFoot .hf-t { display:flex; flex-direction:column; gap:1px; border-left:1px solid rgba(255,255,255,.22); padding-left:16px; }
+#hydroFoot .hf-t b { color:#d4d4d4; font-weight:500; }
 .th-card { width:680px; max-width:96vw; max-height:90vh; overflow:auto; padding:28px 32px; border-radius:14px; background:rgba(12,18,24,.86); border:1px solid rgba(242,202,92,.38); box-shadow:0 24px 64px rgba(0,0,0,.68); backdrop-filter:blur(10px); text-align:center; color:#eef4f8; }
 body.us-nat .th-card { background:rgba(10,17,28,.88); border-color:rgba(93,168,232,.48); }
 .th-kicker { font:700 11px "Noto Sans KR",sans-serif; letter-spacing:.26em; color:#f2ca5c; text-transform:uppercase; margin-bottom:6px; }
