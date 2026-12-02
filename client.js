@@ -140,7 +140,7 @@ const usPresTitle = () => {
 /** 대통령(전·현) 표시 — 계급장 대신 봉황 표장 / 미국 대통령 문장 */
 const isPotus = () => !!(civil() && potusState()), potusOn = () => isPotus() && !potusState().done;
 const badge = (r, s) => (usIsPotus()
-  ? `<img src="img/us_potus_mark.png" alt="U.S. Presidential Seal" class="pmark" style="height:${s}px">`
+  ? `<img src="img/us_potus_mark.png" alt="Presidential emblem (fictional)" class="pmark" style="height:${s}px">`
   : isPotus()
     ? `<img src="img/potus_mark.png" alt="대통령 표장" class="pmark" style="height:${s}px">`
     : insignia(r, s));
@@ -2231,7 +2231,7 @@ function renderRecord() { /* 인사기록: 좌측 고정 프로필 + 우측 4개
   const recTabsHTML = `<div class="rec-tabs">${[["log", "📋 요약 · 약력"], ["timeline", "복무 연표"], ["ladder", "🎖 계급 로드맵"], ["medals", "🏅 훈장 · 표창"], ["endings", "🏆 엔딩 · 업적"], ["chron", "📜 회고록"], ["global", "🌐 글로벌 랭킹"]].map(([k, lbl]) => `<button class="rec-tab${recTab === k ? " on" : ""}" data-rectab="${k}">${lbl}</button>`).join("")}</div>`;
   const isAnyPres = (!isUS() && isPotus()) || usIsPotus();
   const isCivView = civil() || usIsPotus();
-  const presMarkImg = usIsPotus() ? `<img src="img/us_potus_mark.png" alt="U.S. Presidential Seal" class="pmark-b">` : (!isUS() && isPotus()) ? `<img src="img/potus_mark.png" alt="" class="pmark-b">` : "";
+  const presMarkImg = usIsPotus() ? `<img src="img/us_potus_mark.png" alt="Presidential emblem (fictional)" class="pmark-b">` : (!isUS() && isPotus()) ? `<img src="img/potus_mark.png" alt="" class="pmark-b">` : "";
   const recRankTitle = usPotusOn() ? "President of the United States" : usIsPotus() ? "Former U.S. President" : civil() ? (!isUS() && potusOn() ? "대한민국 대통령" : !isUS() && isPotus() ? "전 대통령" : "민간인") : career.minister ? `예비역 ${rl.name}` : isUS() ? `${rl.name} · ${US_PAY[rl.r]}` : `${rl.name} ${ps.step}호봉`;
   const recSubTitle = usPotusOn() ? `Commander-in-Chief · ${usPresTitle()} · Retired ${rl.name}` : usIsPotus() ? `${usPresTitle()} · Retired ${rl.name}` : career.minister ? (!isUS() && potusOn() ? `국군통수권자 · ${potusTitle().replace("대통령 · ", "")} · 전 국방부장관` : !isUS() && isPotus() ? `${potusTitle()} · 예비역 ${rl.name}` : civil() ? `전 ${mTitle} · 예비역 ${rl.name}` : mTitle) : `${postLabel(postOf(rl.r))}${staff.branch ? ` · ${(BR[br] || BRANCHES.sea).n} 보직` : ""}`;
   const isMinView = !isCivView && !!career.minister;
