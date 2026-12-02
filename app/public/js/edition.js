@@ -6,7 +6,7 @@ if (region === "kr") {
   await import("../client.js");
 } else if (region === "us") {
   document.documentElement.lang = "en";
-  document.title = "Steel Tide · United States";
+  document.title = "THE GENERAL";
   const { startCareer } = await import("./us-ui.js");
   startCareer(panel);
 } else {
