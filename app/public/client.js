@@ -2929,7 +2929,8 @@ function characterCard(slot) {
 function langBar() {
   return `<div class="th-lang" role="group" aria-label="언어 / Language / 言語">${LANGS.map(([k, n]) => `<button type="button" data-th="lang:${k}" class="${getLang() === k ? "on" : ""}">${n}</button>`).join("")}</div>`;
 }
-function renderTitleHub() {
+function renderTitleHub() { renderTitleHubBody(); renderHydroFoot(); }
+function renderTitleHubBody() {
   const el = $("#titleHub"); if (!el) return;
   const slots = characters();
   const available = slots.filter(slot => !slot.archived);
@@ -2975,6 +2976,12 @@ function renderTitleHub() {
       <button class="th-sec" data-th="back">‹ ${L("캐릭터 선택", "Select Character", "キャラクター選択")}</button>
     </div>
   </div>`;
+}
+function renderHydroFoot() {
+  const hub = $("#titleHub"); if (!hub) return;
+  let f = $("#hydroFoot"); if (!f) { f = document.createElement("footer"); f.id = "hydroFoot"; }
+  hub.appendChild(f);
+  f.innerHTML = `<img src="img/hydro_logo_white.svg" alt="hydro"><div class="hf-t"><b>${L("제작 hydro", "Made by hydro", "制作 hydro")}</b><span>© 2026 hydro. All Rights Reserved.</span><span>${L("THE GENERAL 속 인물·부대·사건은 모두 가상이며 실제와 무관합니다.", "All people, units and events in THE GENERAL are fictional.", "THE GENERAL に登場する人物・部隊・事件はすべて架空です。")}</span></div>`;
 }
 function openTitleHub(enlist = false, nation = natKey()) {
   initAudio(); bgm("menu"); hideAll(); screen = "title"; G.state = "menu"; setTab("title");
