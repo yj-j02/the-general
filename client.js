@@ -2987,20 +2987,25 @@ function renderHydroFoot() {
   hub.appendChild(f);
   f.innerHTML = hydroFootHTML().replace(/^<img/, "<img").trim();
 }
-/* 게임 중 화면(집무실·인사기록)도 맨 아래로 스크롤하면 제작사 표기가 보이도록, 패널이 다시 그려져도 마지막에 다시 붙인다 */
-function keepGameFoot(sel) {
-  const panel = $(sel); if (!panel) return;
-  const put = () => {
-    let f = panel.querySelector(":scope > .hydro-foot");
-    const lg = getLang();
-    if (!f) { f = document.createElement("footer"); f.className = "hydro-foot"; }
-    if (f.dataset.lg !== lg) { f.dataset.lg = lg; f.innerHTML = hydroFootHTML(); }
-    if (f !== panel.lastElementChild) panel.appendChild(f);
-  };
-  put();
-  new MutationObserver(put).observe(panel, { childList: true });
+/* 게임 중 화면(집무실·인사기록)에서는 흰 패널 아래, 화면 맨 밑에 한 줄짜리 제작사 띠를 고정해 게임 조작을 가리지 않게 한다 */
+function hydroBarHTML() {
+  return `<img src="img/hydro_logo_white.svg" alt="hydro"><b>${L("제작 hydro labs", "Made by hydro labs", "制作 hydro labs")}</b><span class="hb-x">© 2026 hydro labs · <a class="hf-link" href="https://www.instagram.com/team_hydro_labs/" target="_blank" rel="noopener noreferrer">Instagram @team_hydro_labs</a></span><span class="hb-x">${L("비공식 게임 · 인물·부대·사건은 모두 가상", "Unofficial game · all people, units and events are fictional", "非公式ゲーム・人物・部隊・事件はすべて架空")}</span><button type="button" class="hf-link" data-hf="notice">${L("고지·크레딧·개인정보", "Notices · Credits · Privacy", "注意事項・クレジット・個人情報")}</button>`;
 }
-keepGameFoot("#hqP"); keepGameFoot("#recordP");
+function initHydroBar() {
+  let bar = document.getElementById("hydroBar");
+  if (!bar) { bar = document.createElement("div"); bar.id = "hydroBar"; document.body.appendChild(bar); }
+  const panels = ["#hqP", "#recordP"].map((q) => $(q)).filter(Boolean);
+  const upd = () => {
+    const on = panels.some((e) => e.style.display && e.style.display !== "none");
+    const lg = getLang();
+    if (on && (bar.dataset.lg !== lg || !bar.firstChild)) { bar.dataset.lg = lg; bar.innerHTML = hydroBarHTML(); }
+    bar.style.display = on ? "flex" : "none";
+    document.body.classList.toggle("hydro-bar-on", on);
+  };
+  for (const e of panels) new MutationObserver(upd).observe(e, { attributes: true, attributeFilter: ["style"], childList: true });
+  upd();
+}
+initHydroBar();
 function showNotices() {
   document.getElementById("noticeM")?.remove();
   const m = document.createElement("div"); m.id = "noticeM";

@@ -2,7 +2,7 @@
    코드·화면(HTML/JS/CSS)은 '네트워크 우선' — 온라인이면 항상 최신, 끊기면 마지막 사본.
    이미지·소리는 '캐시 우선' — 한 번 받은 파일은 다시 받지 않는다.
    다른 도메인(랭킹 서버 등) 요청은 건드리지 않는다. 버전을 올리면 옛 캐시를 지운다. */
-const V = "tg-v4";
+const V = "tg-v5";
 const SHELL = ["./", "./index.html", "./client.js", "./css/dossier.css", "./manifest.webmanifest", "./img/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
