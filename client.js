@@ -2982,7 +2982,7 @@ function renderHydroFoot() {
   const hub = $("#titleHub"); if (!hub) return;
   let f = $("#hydroFoot"); if (!f) { f = document.createElement("footer"); f.id = "hydroFoot"; }
   hub.appendChild(f);
-  f.innerHTML = `<img src="img/hydro_logo_white.svg" alt="hydro"><div class="hf-t"><b>${L("제작 hydro labs", "Made by hydro labs", "制作 hydro labs")}</b><span>© 2026 hydro labs. All Rights Reserved.</span><span>${L("비공식 게임 · 실존 기관과 무관 · 인물·부대·사건은 모두 가상입니다", "Unofficial game · not affiliated with any real agency · all people, units and events are fictional", "非公式ゲーム・実在の機関とは無関係・人物・部隊・事件はすべて架空です")} · <button type="button" class="hf-link" data-hf="notice">${L("고지·크레딧·개인정보", "Notices · Credits · Privacy", "注意事項・クレジット・個人情報")}</button></span></div>`;
+  f.innerHTML = `<img src="img/hydro_logo_white.svg" alt="hydro"><div class="hf-t"><b>${L("제작 hydro labs", "Made by hydro labs", "制作 hydro labs")}</b><span>© 2026 hydro labs. All Rights Reserved. · <a class="hf-link" href="https://www.instagram.com/team_hydro_labs/" target="_blank" rel="noopener noreferrer">Instagram @team_hydro_labs</a></span><span>${L("비공식 게임 · 실존 기관과 무관 · 인물·부대·사건은 모두 가상입니다", "Unofficial game · not affiliated with any real agency · all people, units and events are fictional", "非公式ゲーム・実在の機関とは無関係・人物・部隊・事件はすべて架空です")} · <button type="button" class="hf-link" data-hf="notice">${L("고지·크레딧·개인정보", "Notices · Credits · Privacy", "注意事項・クレジット・個人情報")}</button></span></div>`;
 }
 function showNotices() {
   document.getElementById("noticeM")?.remove();
