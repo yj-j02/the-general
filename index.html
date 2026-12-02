@@ -19,9 +19,7 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://yj-j02.github.io/the-general/og-cover.jpg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@600;700&family=Special+Elite&family=Stardos+Stencil:wght@400;700&display=swap" rel="stylesheet" />
+    <link href="css/fonts.css" rel="stylesheet" />
     <style>
       :root { --fg:#dfe8ec; --dim:#8fa2ab; --line:rgba(170,200,210,.28); --bg:rgba(7,14,20,.68); --ok:#9be06a; --warn:#ffc857; --bad:#ff6b5e; --blue:#7cc4ff; }
       * { box-sizing:border-box; }
@@ -1075,6 +1073,14 @@ body.us-nat .mn-war>.mn-h:first-child { background:linear-gradient(rgba(6,12,20,
 #hydroFoot img { height:20px; width:auto; opacity:.92; flex:none; }
 #hydroFoot .hf-t { display:flex; flex-direction:column; gap:1px; border-left:1px solid rgba(255,255,255,.22); padding-left:16px; }
 #hydroFoot .hf-t b { color:#d4d4d4; font-weight:500; }
+#hydroFoot .hf-link { background:none; border:0; padding:0; color:#d4d4d4; font:inherit; text-decoration:underline; cursor:pointer; }
+#noticeM { position:fixed; inset:0; z-index:99990; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.66); }
+#noticeM .nt-box { position:relative; width:min(640px,100%); max-height:86vh; overflow:auto; box-sizing:border-box; padding:22px 24px; background:#f8f3e9; color:#2b2620; border-radius:4px; border-top:4px solid #1f3a5f; font:400 13px/1.7 'Noto Sans KR',sans-serif; text-align:left; }
+#noticeM h3 { margin:14px 0 4px; font-size:14px; color:#1f3a5f; }
+#noticeM h3:first-of-type { margin-top:0; }
+#noticeM p { margin:0 0 8px; color:#2b2620; }
+#noticeM a { color:#1f3a5f; }
+#noticeM .nt-x { position:absolute; top:6px; right:10px; background:none; border:0; font-size:24px; line-height:1; color:#4d473d; cursor:pointer; }
 .th-card { width:680px; max-width:96vw; max-height:90vh; overflow:auto; padding:28px 32px; border-radius:14px; background:rgba(12,18,24,.86); border:1px solid rgba(242,202,92,.38); box-shadow:0 24px 64px rgba(0,0,0,.68); backdrop-filter:blur(10px); text-align:center; color:#eef4f8; }
 body.us-nat .th-card { background:rgba(10,17,28,.88); border-color:rgba(93,168,232,.48); }
 .th-kicker { font:700 11px "Noto Sans KR",sans-serif; letter-spacing:.26em; color:#f2ca5c; text-transform:uppercase; margin-bottom:6px; }

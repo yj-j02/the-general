@@ -1,0 +1,6 @@
+Fonts bundled with THE GENERAL (subsetted to the characters used by the game).
+- Noto Sans KR, Noto Serif KR — Copyright The Noto Project Authors — SIL Open Font License 1.1 (https://openfontlicense.org)
+- Black Han Sans — Copyright Zess Type Project — SIL Open Font License 1.1
+- Stardos Stencil — Copyright Vernon Adams / Stardos Stencil Project Authors — SIL Open Font License 1.1
+- Special Elite — Copyright Astigmatic — Apache License 2.0
+Source: Google Fonts, via the npm packages @expo-google-fonts/*. License texts: check each package / Google Fonts page. [TODO(확인 필요): 각 글꼴의 정확한 저작권 표기 문구는 원 패키지의 LICENSE로 대조]

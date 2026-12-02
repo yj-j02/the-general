@@ -1,0 +1,10 @@
+/* 글꼴을 서버에 직접 넣어 쓴다(구글 서버로 방문자 IP가 가지 않게). 게임에 쓰이는 글자만 추린 파일이다. 목록에 없는 글자는 기기 기본 글꼴로 대신 나온다. 라이선스: fonts/NOTICE.txt */
+@font-face { font-family: "Noto Sans KR"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/NotoSansKR-400.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans KR"; font-weight: 500; font-style: normal; font-display: swap; src: url("../fonts/NotoSansKR-500.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans KR"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/NotoSansKR-700.woff2") format("woff2"); }
+@font-face { font-family: "Noto Serif KR"; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/NotoSerifKR-600.woff2") format("woff2"); }
+@font-face { font-family: "Noto Serif KR"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/NotoSerifKR-700.woff2") format("woff2"); }
+@font-face { font-family: "Black Han Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/BlackHanSans-400.woff2") format("woff2"); }
+@font-face { font-family: "Special Elite"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/SpecialElite-400.woff2") format("woff2"); }
+@font-face { font-family: "Stardos Stencil"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/StardosStencil-400.woff2") format("woff2"); }
+@font-face { font-family: "Stardos Stencil"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/StardosStencil-700.woff2") format("woff2"); }

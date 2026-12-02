@@ -406,6 +406,8 @@ body:not(.playing):not(:has(#titleHub.on)) #toast { display: none !important; }
 #titleHub .th-sub, #titleHub .th-slot span, #titleHub .th-slot small, #titleHub .th-prof .th-pi small { color: var(--ds-mute) !important; }
 #titleHub .th-prof .th-pi b { color: var(--ds-ink) !important; }
 #titleHub .th-slot, #titleHub .th-prof { background: var(--ds-paper) !important; border: 1px solid var(--ds-line) !important; border-radius: 4px !important; }
+#titleHub .th-lang button { background: var(--ds-paper2) !important; border: 1px solid var(--ds-line) !important; color: var(--ds-ink2) !important; font-weight: 700; }
+#titleHub .th-lang button.on { background: var(--ds-navy) !important; border-color: var(--ds-navy) !important; color: #fff !important; }
 #titleHub .th-nat { background: var(--ds-paper2) !important; border-color: var(--ds-line) !important; }
 #titleHub .th-nat button { color: var(--ds-ink2) !important; }
 #titleHub .th-nat button.on { background: var(--ds-navy) !important; color: #fff !important; box-shadow: none !important; }

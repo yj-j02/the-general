@@ -2068,6 +2068,7 @@ function currentOnlineRecord() {
     approval: presidentApproval(),
     hardcore: hardcoreValid(),
     easy_run: !!career.easyRun,
+    admin_run: !!profile.admin,
     route_info: careerRouteSummary(),
   };
 }
@@ -2981,8 +2982,25 @@ function renderHydroFoot() {
   const hub = $("#titleHub"); if (!hub) return;
   let f = $("#hydroFoot"); if (!f) { f = document.createElement("footer"); f.id = "hydroFoot"; }
   hub.appendChild(f);
-  f.innerHTML = `<img src="img/hydro_logo_white.svg" alt="hydro"><div class="hf-t"><b>${L("제작 hydro", "Made by hydro", "制作 hydro")}</b><span>© 2026 hydro. All Rights Reserved.</span><span>${L("THE GENERAL 속 인물·부대·사건은 모두 가상이며 실제와 무관합니다.", "All people, units and events in THE GENERAL are fictional.", "THE GENERAL に登場する人物・部隊・事件はすべて架空です。")}</span></div>`;
+  f.innerHTML = `<img src="img/hydro_logo_white.svg" alt="hydro"><div class="hf-t"><b>${L("제작 hydro", "Made by hydro", "制作 hydro")}</b><span>© 2026 hydro. All Rights Reserved.</span><span>${L("비공식 게임 · 실존 기관과 무관 · 인물·부대·사건은 모두 가상입니다", "Unofficial game · not affiliated with any real agency · all people, units and events are fictional", "非公式ゲーム・実在の機関とは無関係・人物・部隊・事件はすべて架空です")} · <button type="button" class="hf-link" data-hf="notice">${L("고지·크레딧·개인정보", "Notices · Credits · Privacy", "注意事項・クレジット・個人情報")}</button></span></div>`;
 }
+function showNotices() {
+  document.getElementById("noticeM")?.remove();
+  const m = document.createElement("div"); m.id = "noticeM";
+  m.innerHTML = `<div class="nt-box" role="dialog" aria-modal="true" aria-label="${L("고지·크레딧·개인정보", "Notices · Credits · Privacy", "注意事項・クレジット・個人情報")}"><button type="button" class="nt-x" data-hf="close" aria-label="close">×</button>
+    <h3>${L("고지", "Notice", "注意事項")}</h3>
+    <p>${L("THE GENERAL은 개인이 만든 비영리 무료 게임이며 비공식입니다. 대한민국 국방부·국군, 미국 국방부·미군, 일본 방위성·자위대 등 어떤 정부·군 기관과도 관련이 없고 승인이나 후원을 받지 않았습니다. 군 휘장·계급장은 게임 속 표현을 위한 것입니다. 인물·정당·부대·사건은 모두 가상이며 실제 선거·여론·인사와 무관합니다.", "THE GENERAL is a free, non-commercial, unofficial game made by an individual. It is not affiliated with, endorsed or sponsored by any government or military body, including the ROK Ministry of National Defense, the U.S. Department of Defense or Japan's Ministry of Defense. Insignia are used only to depict the game world. All people, parties, units and events are fictional and unrelated to real elections, polls or appointments.", "THE GENERAL は個人が作った非営利の無料ゲームで、非公式です。韓国国防部・米国防総省・日本の防衛省など、いかなる政府・軍機関とも無関係で、承認や後援を受けていません。徽章は作中の表現のためのものです。人物・政党・部隊・事件はすべて架空で、実際の選挙・世論・人事とは関係ありません。")}</p>
+    <p>${L("배경 이미지와 일부 음성은 AI로 생성했습니다.", "Background images and some voices were generated with AI.", "背景画像と一部の音声はAIで生成しました。")}</p>
+    <h3>${L("개인정보", "Privacy", "個人情報")}</h3>
+    <p>${L("플레이 기록은 이 기기의 브라우저에 저장됩니다. 글로벌 랭킹에 등록되면 지휘관 이름, 임의로 만든 ID, 국가·군종·계급·경험치·전적·칭호 등이 랭킹 서버(Supabase)에 저장되어 다른 플레이어에게 보이고, 실시간 접속자 표시에는 이름과 계급이 쓰입니다. 실명 등 개인정보를 이름으로 쓰지 마세요. 서버 운영 과정에서 접속 IP 같은 기록이 처리될 수 있습니다. 관리자 모드를 쓴 캐릭터와 쉬운 모드 캐릭터는 랭킹에 올라가지 않습니다.", "Your progress is stored in this browser. If you join the global ranking, your commander name, a randomly generated ID, nation, service, rank, XP, record and title are stored on the ranking server (Supabase) and shown to other players; the live-players list uses your name and rank. Do not use your real name or personal information as a name. Connection records such as IP addresses may be processed by the server infrastructure. Characters that used admin mode or easy mode are not added to the ranking.", "プレイ記録はこの端末のブラウザに保存されます。グローバルランキングに登録すると、指揮官名・ランダムなID・国・軍種・階級・経験値・戦績・称号などがランキングサーバー(Supabase)に保存され、他のプレイヤーに表示されます。オンライン表示には名前と階級が使われます。本名などの個人情報を名前にしないでください。サーバー運営上、IPアドレスなどの接続記録が処理される場合があります。管理者モードやイージーモードのキャラクターはランキングに載りません。")}</p>
+    <h3>${L("크레딧", "Credits", "クレジット")}</h3>
+    <p>three.js (MIT) · Natural Earth (Public Domain) · Noto Sans/Serif KR, Black Han Sans, Stardos Stencil (SIL OFL 1.1) · Special Elite (Apache 2.0)<br>${L("효과음·음악: Wikimedia Commons — Fg2 (Public Domain), U.S. Army SETAF-AF (Public Domain), John Veit (CC0), Luftrum “Oceanwavescrushing.ogg” (CC BY 3.0), Holst “Mars” — United States Air Force Band (Public Domain). 일부 음악은 제작자가 제공한 파일입니다.", "Sound & music: Wikimedia Commons — Fg2 (Public Domain), U.S. Army SETAF-AF (Public Domain), John Veit (CC0), Luftrum “Oceanwavescrushing.ogg” (CC BY 3.0), Holst “Mars” — United States Air Force Band (Public Domain). Some music files were supplied by the creator.", "効果音・音楽: Wikimedia Commons — Fg2 (Public Domain)、U.S. Army SETAF-AF (Public Domain)、John Veit (CC0)、Luftrum “Oceanwavescrushing.ogg” (CC BY 3.0)、Holst「火星」— United States Air Force Band (Public Domain)。一部の音楽は制作者が提供したファイルです。")} <a href="sfx/CREDITS.txt" target="_blank" rel="noopener">CREDITS.txt</a> · <a href="fonts/NOTICE.txt" target="_blank" rel="noopener">fonts/NOTICE.txt</a></p></div>`;
+  document.body.appendChild(m);
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-hf]"); if (t) { if (t.dataset.hf === "notice") showNotices(); else document.getElementById("noticeM")?.remove(); return; }
+  if (e.target.id === "noticeM") e.target.remove();
+});
 function openTitleHub(enlist = false, nation = natKey()) {
   initAudio(); bgm("menu"); hideAll(); screen = "title"; G.state = "menu"; setTab("title");
   thEnlist = enlist;
