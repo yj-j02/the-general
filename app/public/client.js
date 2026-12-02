@@ -2938,7 +2938,7 @@ function renderTitleHubBody() {
   const archived = slots.filter(slot => slot.archived);
   if (!thEnlist) {
     const ordered = [...available].sort((a, b) => Number(b.nation === thNation) - Number(a.nation === thNation));
-    el.innerHTML = `<div class="th-card th-roster">${langBar()}<h1 class="th-title">THE GENERAL</h1>
+    el.innerHTML = `<div class="th-card th-roster">${langBar()}<h1 class="th-title th-logo"><img src="img/brand/thegeneral_logo.svg" alt="THE GENERAL"></h1>
       <div class="th-roster-heading"><h2>${L("캐릭터 선택", "Select Character", "キャラクター選択")}</h2><span>${available.length}/10</span></div>
       ${ordered.map(characterCard).join("") || `<p>${L("새 캐릭터를 만들어 소위로 시작하세요.", "Create a new character and start as a second lieutenant.", "新しいキャラクターを作って少尉から始めましょう。")}</p>`}
       <button class="th-go" data-th="new" ${available.length >= 10 ? "disabled" : ""}>${L("새 캐릭터 임관", "Commission New Character", "新キャラクターを任官")}</button>
@@ -2957,7 +2957,7 @@ function renderTitleHubBody() {
   const defNm = thName || "";
   el.innerHTML = `<div class="th-card" data-enlist-nation="${thNation}">${langBar()}
     <div class="th-kicker">${us ? "OFFICER COMMISSIONING · SELECT YOUR SERVICE" : L("신임 장교 임관 · 군종 및 병과 선택", "Officer Commissioning · Select Your Service & Branch", "新任将校任官・軍種と職種の選択")}</div>
-    <h1 class="th-title">THE GENERAL</h1>
+    <h1 class="th-title th-logo"><img src="img/brand/thegeneral_logo.svg" alt="THE GENERAL"></h1>
     <p class="th-sub">${us ? "Choose your nation, service branch, and officer profile to begin your command." : L("국가·군종·병과와 지휘관 프로필을 선택하고 소위로 임관하십시오.", "Choose your nation, service, branch and officer profile, then take your commission as a second lieutenant.", "国・軍種・職種と指揮官プロフィールを選び、少尉として任官してください。")}</p>
     <div class="th-nat"><button data-th="nat:kr" class="${!us && !jp ? "on" : ""}">🇰🇷 대한민국 국군</button><button data-th="nat:us" class="${us ? "on" : ""}">🇺🇸 U.S. Armed Forces <span class="beta-tag">BETA</span></button><button data-th="nat:jp" class="${jp ? "on" : ""}">🇯🇵 自衛隊 Japan SDF <span class="beta-tag">BETA</span></button></div>${jp ? `<p class="beta-note"><span class="beta-tag">BETA</span> 자위대 편은 계급·보직·편제를 게임용으로 단순화했습니다. 실제 편제·인사와 다를 수 있으며, 장관·총리 챕터는 추후 업데이트 예정입니다. 방위대신 임명 이후 챕터는 아직 없습니다.</p>` : ""}${us ? `<p class="beta-note"><span class="beta-tag">BETA</span> 미군 편은 한국군 편보다 보직·제도 고증이 덜 정밀합니다. 직위 이름과 계급 대응이 실제와 다를 수 있습니다.</p>` : ""}
     <div class="th-svcs" role="group" aria-label="군종 선택">${["army", "navy", "air"].map((k) => `<button class="th-svc${thSvc === k ? " on" : ""}" data-th="svc:${k}" aria-pressed="${thSvc === k}">${serviceEmblem(k, jp ? "jp" : us)} <span>${postLabel(SV[k].n)}</span><small>${postLabel(SV[k].d.split("·")[0].trim())}</small></button>`).join("")}</div>
