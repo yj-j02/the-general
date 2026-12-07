@@ -2587,7 +2587,10 @@ function renderDutyDesk() {
   if (activeDuty) dutyFocusKey = activeDuty.key;
   const queueBarHTML = dutyQueue.length
     ? `<div class="dm-queue"><span class="dm-queue-lbl">결재 대기 ${dutyQueue.length}건</span>${dutyQueue.map((q) => `<button type="button" class="dm-qtab${q.urgent ? " urg" : ""}${q.key === activeDuty?.key ? " on" : ""}" data-qfocus="${q.key}">${q.label}</button>`).join("")}</div>`
-    : `<div class="dm-done-card"><b>${date} 결재를 모두 마쳤습니다</b><p>다음 복무 주차로 넘어가 새 안건과 인사 동향을 확인하세요.</p><button type="button" data-duty="next">다음 안건 진행 ▶ (Enter)</button></div>`;
+    : `<span class="v2-done-chip">결재 완료 · ${date}</span>`;
+  const doneCardHTML = !dutyQueue.length
+    ? `<div class="dm-done-card"><b>${date} 결재를 모두 마쳤습니다</b><p>다음 복무 주차로 넘어가 새 안건과 인사 동향을 확인하세요.</p><button type="button" data-duty="next">다음 안건 진행 ▶ (Enter)</button></div>`
+    : "";
   const bannerHTML = !dutyQueue.length && lastDutyBanner
     ? `<div class="v2-last-banner"><span><b>${escapeTitle(stripEmoji(lastDutyBanner.title))}</b> · ${escapeTitle(stripEmoji(lastDutyBanner.text))}</span>${lastDutyBanner.meta ? `<b>${escapeTitle(stripEmoji(lastDutyBanner.meta))}</b>` : ""}</div>`
     : "";
@@ -2661,6 +2664,7 @@ function renderDutyDesk() {
           </div>
           <div class="v2-hero-body">
             ${bannerHTML}
+            ${doneCardHTML}
             ${activeDuty ? activeDuty.html : ""}
             ${lifeCards}
           </div>
@@ -3658,8 +3662,8 @@ $("#hqP").addEventListener("click", (e) => {
       const res = resolveWarroom(+a.slice(3), g);
       if (res) {
         if (res.xpGain) { profile.xp += res.xpGain; saveProfile(); }
-        const del = fireDeltas(res.xpGain || 0);
-        showEventScene({ title: "합동 워룸 작전 결재", text: res.msg, nation: natKey(), service: svk, kind: "warroom", xp: res.xpGain || 0, ...del });
+        fireDeltas(res.xpGain || 0);
+        lastDutyBanner = { title: "합동 워룸 작전 결재", text: res.msg, meta: res.xpGain ? `+${fmt(res.xpGain)} XP` : "" };
         if ((res.xpGain || 0) >= 700) {
           playVO(23);
           showBreakingPaper({ nation: natKey(), headline: `${rankLabel(g, svk)} ${cmdr.name}, 워룸 안보 위기 완벽 제압!`, body: res.msg, dateline: careerDate(dutyState().week || 1) });
@@ -3675,8 +3679,8 @@ $("#hqP").addEventListener("click", (e) => {
       const res = resolveRankArc(+a.slice(4), g);
       if (res) {
         profile.xp += res.xpGain; saveProfile();
-        const del = fireDeltas(res.xpGain || 0);
-        showEventScene({ title: "계급 시그니처 스토리", text: res.msg, nation: natKey(), service: svk, kind: "arc", score: res.score, xp: res.xpGain || 0, ...del });
+        fireDeltas(res.xpGain || 0);
+        lastDutyBanner = { title: "계급 시그니처 스토리", text: res.msg, meta: res.xpGain ? `+${fmt(res.xpGain)} XP` : "" };
         if (res.completed) {
           playVO(12);
           showBreakingPaper({ nation: natKey(), headline: `${rankLabel(g, svk)} ${cmdr.name}, 핵심 지휘 과업 완수`, body: res.msg, dateline: careerDate(dutyState().week || 1) });
@@ -3691,10 +3695,10 @@ $("#hqP").addEventListener("click", (e) => {
       const res = resolveRivalEvent(optIdx);
       if (res) {
         if (res.xpGain) { profile.xp += res.xpGain; saveProfile(); }
-        const del = fireDeltas(res.xpGain || 0);
+        fireDeltas(res.xpGain || 0);
         lastRivalQuote = res.msg;
+        lastDutyBanner = { title: isUS() ? "사관학교 동기 인맥" : "임관 동기 인맥", text: res.msg, meta: res.xpGain ? `+${fmt(res.xpGain)} XP` : "" };
         checkCareerAchievements(g);
-        showEventScene({ title: isUS() ? "사관학교 동기 인맥" : "임관 동기 인맥", text: res.msg, nation: natKey(), service: svk, kind: "rival", xp: res.xpGain || 0, ...del });
         toast(res.msg, 4); refreshMenus(); renderDutyDesk();
       }
       return;
@@ -3714,7 +3718,6 @@ $("#hqP").addEventListener("click", (e) => {
         toast(result.message, 4);
         if (result.longTerm) {
           playVO(3);
-          showEventScene({ title: "⭐ 장기복무 선발 합격!", text: result.message, nation: "kr", service: svk, kind: "arc" });
           d.headlines = d.headlines || [];
           d.headlines.unshift(`${careerDate(d.week)} · [인사] ${rankLabel(g, svk)} ${cmdr.name}, 장기복무 선발 전형 최종 합격!`);
           checkCareerAchievements(g, d);
@@ -3760,8 +3763,8 @@ $("#hqP").addEventListener("click", (e) => {
       const m = staffMods(g, br), res = resolveCrisisDelegate(g, br, m.outK);
       if (res) {
         profile.xp += res.xpGain; saveProfile();
-        const del = fireDeltas(res.xpGain || 0);
-        showEventScene({ title: "안보 위기 작전 결과", text: res.msg, nation: natKey(), service: svk, kind: "warroom", score: res.score, xp: res.xpGain || 0, ...del });
+        fireDeltas(res.xpGain || 0);
+        lastDutyBanner = { title: "안보 위기 작전 결과", text: res.msg, meta: res.xpGain ? `+${fmt(res.xpGain)} XP` : "" };
         const after = myGrade();
         if (after > g) { career.picks += after - g; logPromotion({ g: after, t: postOf(after), b: BRANCHES[br].n, why: res.msg }); buildPromo(g, after); $("#promoM").style.display = "flex"; fanfare(after, br); }
         else {
@@ -3783,7 +3786,6 @@ $("#hqP").addEventListener("click", (e) => {
         const ret = d.recentRivalRetire;
         delete d.recentRivalRetire;
         lastRivalQuote = `${ret.rank} ${ret.name}, 전역 후 ${ret.post} 취임!`;
-        showEventScene({ title: `🎖️ 동기 ${ret.rank} ${ret.name} 전역 · ${ret.post}`, text: ret.note, nation: natKey(), service: svk, kind: "rival", customBg: ret.img });
         if (!career.vo19Played) {
           career.vo19Played = true;
           saveCareer();
