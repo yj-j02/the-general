@@ -157,42 +157,31 @@ export function serviceHorizonSVG(elapsedMonths, limitMonths, minYearsLabel, age
   </svg>`;
 }
 
-/** Render normal-distribution percentile curve SVG for Global Ranking. */
-export function rankingDistributionSVG(rows, myPid, myScoreVal) {
-  const W = 420;
-  const H = 204;
-  const scores = (rows || []).map((r) => Number(r.board_avg || 0)).filter((v) => v > 0);
-  const mean = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 72;
-  const meRow = (rows || []).find((r) => r.player_id === myPid);
-  const myS = Number(meRow?.board_avg || myScoreVal || mean);
-  const sorted = [...scores].sort((a, b) => b - a);
-  const rankIdx = sorted.findIndex((s) => myS >= s);
-  const pctTop = scores.length ? Math.max(1, Math.round(((rankIdx < 0 ? scores.length : rankIdx + 1) / scores.length) * 100)) : 50;
-
-  // Map score z in [-2.6, +2.6] across x=[24..396]
-  const sd = 12;
-  const z = clampNum((myS - mean) / sd, -2.4, 2.4);
-  const markerX = 210 + (z / 2.6) * 176;
-  const bellY = (px) => {
-    const t = ((px - 210) / 176) * 2.6;
-    return 170 - Math.exp(-0.5 * t * t) * 116;
-  };
-  const samples = [];
-  for (let x = 24; x <= 396; x += 12) samples.push([x, bellY(x)]);
-  const lineD = samples.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x},${y.toFixed(1)}`).join(" ");
-  const areaD = `${lineD} L396,170 L24,170 Z`;
-  const myY = bellY(markerX);
-
+/** Render the reported promotion scores of the currently filtered leaderboard. */
+export function rankingDistributionSVG(rows, myPid) {
+  const players = (rows || []).filter((row) => Number(row.board_avg) > 0);
+  if (!players.length) return { pctTop: null, svg: '<p class="v2-rank-empty">진급 평정 기록이 아직 없습니다.</p>' };
+  const scores = players.map((row) => Number(row.board_avg));
+  const myScore = Number(players.find((row) => row.player_id === myPid)?.board_avg || 0);
+  const pctTop = myScore ? Math.ceil(100 * (1 + scores.filter((score) => score > myScore).length) / scores.length) : null;
+  const bucketOf = (score) => Math.min(4, Math.max(0, Math.floor(score / 10) - 5));
+  const counts = [0, 0, 0, 0, 0];
+  for (const score of scores) counts[bucketOf(score)]++;
+  const peak = Math.max(...counts);
+  const bars = ["60 미만", "60대", "70대", "80대", "90 이상"].map((label, i) => {
+    const x = 56 + i * 77;
+    const height = Math.round(68 * counts[i] / peak);
+    const selected = myScore && i === bucketOf(myScore);
+    return `<g>
+      <rect x="${x - 21}" y="${89 - height}" width="42" height="${height}" rx="4" fill="${selected ? "#F5D076" : "#60A5FA"}"/>
+      <text x="${x}" y="${82 - height}" text-anchor="middle" fill="#e2e8f0" font-size="11">${counts[i]}명</text>
+      <text x="${x}" y="108" text-anchor="middle" fill="#a9bfd4" font-size="11">${label}</text>
+    </g>`;
+  }).join("");
   return {
     pctTop,
-    svg: `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="글로벌 플레이어 점수 분포">
-      <defs><linearGradient id="v2BellF" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3B82F6" stop-opacity="0.36"/><stop offset="100%" stop-color="#3B82F6" stop-opacity="0.02"/></linearGradient></defs>
-      <path d="${areaD}" fill="url(#v2BellF)"/>
-      <path d="${lineD}" fill="none" stroke="#60A5FA" stroke-width="3" stroke-linecap="round"/>
-      <line x1="${markerX.toFixed(1)}" y1="28" x2="${markerX.toFixed(1)}" y2="170" stroke="#F5D076" stroke-width="2" stroke-dasharray="4 4"/>
-      <circle cx="${markerX.toFixed(1)}" cy="${myY.toFixed(1)}" r="6" fill="#071324" stroke="#F5D076" stroke-width="3"/>
-      <text x="${Math.min(350, Math.max(70, markerX)).toFixed(1)}" y="19" text-anchor="middle" fill="#FDE68A" font-size="11" font-weight="800">내 점수 ${myS.toFixed(1)}점 (상위 ${pctTop}%)</text>
-      <text x="210" y="192" text-anchor="middle" fill="#64748B" font-size="10.5">전체 평균 (${mean.toFixed(1)}점)</text>
+    svg: `<svg viewBox="0 0 420 116" width="100%" role="img" aria-label="진급 평정 점수 구간별 인원">
+      <path d="M18 90H402" stroke="#3d5675"/>${bars}
     </svg>`,
   };
 }
