@@ -3874,8 +3874,7 @@ $("#hqP").addEventListener("click", (e) => {
 $("#tabPort")?.addEventListener("click", () => { sfx.click(); openMenu(); });
 function openRecord() { initAudio(); bgm((career.minister || (!isUS() && isPotus()) || usIsPotus()) ? "state" : "menu"); hideAll(); screen = "record"; G.state = "menu"; setTab("record"); $("#topbar").style.display = "flex"; renderRecord(); $("#recordP").style.display = "block"; showcase(flagshipId()); }
 $("#tabRecord").addEventListener("click", () => { sfx.click(); if (recTab === "global") recTab = "log"; openRecord(); });
-$("#tabMore")?.addEventListener("click", (e) => { e.stopPropagation(); document.body.classList.toggle("more-open"); });
-document.addEventListener("click", (e) => { if (document.body.classList.contains("more-open") && !e.target.closest?.("#tabMore")) document.body.classList.remove("more-open"); });
+$("#pcOnlyOk")?.addEventListener("click", () => { sfx.click(); document.body.classList.add("pc-only-ok"); });
 $("#tabRank")?.addEventListener("click", () => {
   sfx.click();
   recTab = "global";
