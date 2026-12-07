@@ -2192,33 +2192,46 @@ function globalRankHTML() {
   const list = rankSorted(globalSeason === "season" ? rows.filter((r) => String(r.updated_at || "").slice(0, 7) === seasonKey) : rows);
   const myRankIdx = list.findIndex((r) => r.player_id === myPid);
   const svcBadge = (s) => (s === "army" ? "육군" : s === "air" ? "공군" : "해군");
-  const hi = (k) => (globalSort === k ? "color:#fde68a;font-weight:800" : "color:#cbd5e1");
   const cat = RANK_CATS.find(([k]) => k === globalSort) || RANK_CATS[0];
-  const tableRows = list.slice(0, 50).map((r, idx) => {
+  const rankedRows = list.slice(0, 50).map((r, idx) => {
     const isMe = r.player_id === myPid;
-    const medalRank = idx < 3 ? `<span class="v2-rk-num top${idx + 1}">${idx + 1}</span>` : `${idx + 1}`;
-    const tags = `${r.hardcore ? `<span style="margin-left:5px;padding:1px 6px;border-radius:4px;background:rgba(239,68,68,.18);border:1px solid rgba(239,68,68,.5);color:#fca5a5;font-size:10px">하드코어</span>` : ""}${r.ending_title ? `<span style="margin-left:5px;padding:1px 6px;border-radius:4px;background:rgba(242,202,92,.18);border:1px solid rgba(242,202,92,.45);color:#fde68a;font-size:10px">${escapeTitle(stripEmoji(r.ending_title))}</span>` : ""}`;
-    const speed = r.promo_week ? serviceDuration(promoMonthsOf(r.promo_week)) : "—";
-    return `<tr style="background:${isMe ? "rgba(242,202,92,.14)" : idx % 2 ? "rgba(255,255,255,.02)" : "transparent"};${isMe ? "outline:1px solid rgba(242,202,92,.6);" : ""}">
-      <td style="padding:7px 8px;text-align:center;font-weight:800;color:${idx < 3 ? "#fde68a" : "#cbd5e1"}">${medalRank}</td>
-      <td style="padding:7px 8px"><span class="v2-cc">${ccOf(r.nation)}</span> <span style="font-size:10.5px;color:#93c5fd">${svcBadge(r.service)}</span></td>
-      <td style="padding:7px 8px;font-weight:700;color:${isMe ? "#fff4c2" : "#f1f5f9"}">${escapeTitle(stripEmoji(r.name))}${isMe ? " <small style='color:#fde68a'>(나)</small>" : ""}${tags}${r.route_info ? `<div title="${escapeTitle(stripEmoji(r.route_info))}" style="font-size:10.5px;font-weight:500;color:#94A3B8;margin-top:2px;max-width:175px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeTitle(stripEmoji(r.route_info))}</div>` : ""}</td>
-      <td style="padding:7px 8px;color:#e2e8f0">${escapeTitle(stripEmoji(r.rank_name))}${r.post_name ? `<div style="font-size:10.5px;color:#93c5fd;margin-top:1px">${escapeTitle(stripEmoji(r.post_name))}</div>` : ""}</td>
-      <td style="padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums;${hi("board")}">${Number(r.board_avg || 0) > 0 ? `${Number(r.board_avg).toFixed(1)}점` : "—"}</td>
-      <td style="padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums;${hi("speed")}">${speed}</td>
-      <td style="padding:7px 8px;text-align:right;font-variant-numeric:tabular-nums;${hi("pres")}">${Number(r.approval || 0) > 0 ? `${r.approval}%` : "—"}</td>
-      <td style="padding:7px 8px;text-align:center;${hi("medals")}">${r.medals}</td>
-    </tr>`;
+    const rank = idx + 1;
+    const safeText = (value) => escapeTitle(stripEmoji(String(value ?? "")));
+    const metrics = [
+      ["board", "진급 평정", Number(r.board_avg) > 0 ? `${Number(r.board_avg).toFixed(1)}점` : "—"],
+      ["speed", "계급 도달", r.promo_week ? serviceDuration(promoMonthsOf(r.promo_week)) : "—"],
+      ["pres", "지지율", Number(r.approval) > 0 ? `${Number(r.approval)}%` : "—"],
+      ["medals", "훈장", Number(r.medals ?? 0)],
+    ];
+    return `<li class="v2-rank-entry${isMe ? " is-me" : ""}">
+      <span class="v2-rk-num${rank <= 3 ? ` top${rank}` : ""}" aria-label="${rank}위">${rank}</span>
+      <div class="v2-rank-person">
+        <span class="v2-rank-affiliation"><span class="v2-cc">${ccOf(r.nation)}</span> ${svcBadge(r.service)}</span>
+        <strong>${safeText(r.name)}${isMe ? " (나)" : ""}</strong>
+        ${r.hardcore ? '<span class="v2-rank-tag hardcore">하드코어</span>' : ""}
+        ${r.ending_title ? `<span class="v2-rank-tag">${safeText(r.ending_title)}</span>` : ""}
+      </div>
+      <div class="v2-rank-post">
+        <span class="v2-rank-caption">계급 · 보직</span>
+        <strong>${safeText(r.rank_name) || "—"}</strong>
+        ${r.post_name ? `<span>${safeText(r.post_name)}</span>` : ""}
+      </div>
+      <dl class="v2-rank-metrics">${metrics.map(([key, label, value]) =>
+        `<div${key === globalSort ? ' class="is-sort"' : ""}><dt>${label}</dt><dd>${safeText(value)}</dd></div>`).join("")}</dl>
+      ${r.route_info ? `<div class="v2-rank-route"><b>커리어 경로</b><span>${safeText(r.route_info)}</span></div>` : ""}
+    </li>`;
   }).join("");
-  const me = currentOnlineRecord();
-  const dist = rankingDistributionSVG(list, myPid, me.board_avg);
+  const dist = rankingDistributionSVG(list, myPid);
   const hcCanStart = !career.hardcore && !career.discharged && myGrade() === 0 && (dutyState().week || 1) <= 4;
   const hcBox = career.hardcore
     ? `<div class="v2-hc-banner"><b>하드코어 진행 중</b> · 커트라인 +4점 · 심사 2회 탈락 시 전역${hardcoreValid() ? "" : " · (관리자 사용으로 랭킹 무효)"}</div>`
     : hcCanStart
       ? `<div class="v2-hc-banner"><span><b>하드코어 모드</b> · 커트라인 +4점 · 2회 탈락 시 전역 (소위 4주차 이내)</span><button type="button" data-hardcore="1">도전</button></div>`
       : "";
-  const btn = (attr, k, label, on, col) => `<button type="button" ${attr}="${k}" style="padding:6px 11px;border-radius:10px;border:1px solid ${on ? col : "rgba(148,163,184,.25)"};background:${on ? "rgba(59,130,246,.22)" : "rgba(255,255,255,.04)"};color:${on ? "#fff" : "#94A3B8"};font-size:11.5px;cursor:pointer;font-weight:700">${label}</button>`;
+  const select = (id, title, options, current) =>
+    `<label class="v2-rank-control" for="${id}"><span>${title}</span><select id="${id}" data-rank-control>
+      ${options.map(([value, label]) => `<option value="${value}"${value === current ? " selected" : ""}>${label}</option>`).join("")}
+    </select></label>`;
   const avgStarCount = list.length ? Math.round((list.filter((r) => /준장|소장|중장|대장|원수|장관|대통령|General|Admiral|SecDef|President/i.test(r.rank_name || "")).length / list.length) * 100) : 0;
   return `<div class="v2-rank-wrap">
     ${getSdkError() ? `<div class="v2-hc-banner">실시간 서버 연결 라이브러리를 불러오지 못했습니다 · <code style="word-break:break-all">${escapeTitle(getSdkError())}</code></div>` : ""}
@@ -2226,40 +2239,39 @@ function globalRankHTML() {
     ${career.easyRun ? `<div class="v2-hc-banner" style="border-color:#2f7d57;background:rgba(47,125,87,.14);color:#a7f3d0"><span><b>첫 접속 쉬운 모드로 진행한 캐릭터</b>는 글로벌 랭킹에 등록되지 않습니다. 새 캐릭터로 일반 규칙에 도전해 보세요.</span></div>` : ""}
     ${hcBox}
     <div class="v2-rank-top">
-      <div style="display:flex;gap:6px;flex-wrap:wrap">
-        ${btn("data-gseason", "all", "전체 기간", globalSeason === "all", "#72ace8")}
-        ${btn("data-gseason", "season", `${seasonKey.replace("-", "년 ")}월 시즌`, globalSeason === "season", "#72ace8")}
-        ${[["all", "전체"], ["kr", "한국군"], ["us", "미군"], ["jp", "자위대"]].map(([k, l]) => btn("data-gfilter", k, l, globalFilter === k, "#60a5fa")).join("")}
-        ${btn("data-ghc", "1", "하드코어", globalHardcoreOnly, "#ef4444")}
-        ${RANK_CATS.map(([k, l]) => btn("data-gsort", k, l, globalSort === k, "#f5d076")).join("")}
+      <div class="v2-rank-controls" role="group" aria-label="글로벌 랭킹 필터">
+        ${select("rank-period", "기간", [["all", "전체 기간"], ["season", `${seasonKey.replace("-", "년 ")}월 시즌`]], globalSeason)}
+        ${select("rank-nation", "소속", [["all", "전체 소속"], ["kr", "한국군"], ["us", "미군"], ["jp", "자위대"]], globalFilter)}
+        ${select("rank-sort", "순위 기준", RANK_CATS, globalSort)}
+        <label class="v2-rank-check"><input type="checkbox" id="rank-hardcore" data-rank-control${globalHardcoreOnly ? " checked" : ""}> 하드코어만</label>
       </div>
-      <div style="display:flex;gap:6px">
+      <div class="v2-rank-actions">
         <button type="button" data-act="renamecmdr" class="v2-sub-act">${V2_ICO.edit} 이름</button>
         <button type="button" data-gsync="1" class="v2-sub-act gold">${V2_ICO.sync} 동기화</button>
       </div>
     </div>
     <div class="v2-rank-grid">
-      <div class="v2-viz-card glass-focus">
-        <div class="v2-card-h"><b>글로벌 점수 분포</b><span class="v2-badge gold">TOP ${dist.pctTop}%</span></div>
-        ${dist.svg}
-        <div class="v2-rank-mini-kpis">
-          <div><span>내 순위</span><b>${myRankIdx >= 0 ? `${myRankIdx + 1}위 / ${list.length}` : "미등록"}</b></div>
-          <div><span>장성·고위 비중</span><b style="color:#7DD3FC">${avgStarCount}%</b></div>
+      <div class="v2-viz-card glass-focus v2-rank-summary">
+        <div>
+          <div class="v2-card-h"><b>진급 평정 분포</b>${dist.pctTop ? `<span class="v2-badge gold">내 점수 상위 ${dist.pctTop}%</span>` : ""}</div>
+          ${dist.svg}
         </div>
-        <div class="v2-online-strip">
-          <small><span class="v2-live-dot"></span>실시간 접속 (${Math.max(1, onlinePlayers.length)}명)</small>
-          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">${onlineList}</div>
+        <div>
+          <div class="v2-rank-mini-kpis">
+            <div><span>내 순위</span><b>${myRankIdx >= 0 ? `${myRankIdx + 1}위 / ${list.length}` : "미등록"}</b></div>
+            <div><span>장성·고위 비중</span><b style="color:#7DD3FC">${avgStarCount}%</b></div>
+          </div>
+          <div class="v2-online-strip">
+            <small><span class="v2-live-dot"></span>실시간 접속 (${onlinePlayers.length}명)</small>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">${onlineList}</div>
+          </div>
         </div>
       </div>
-      <div class="v2-viz-card" style="overflow:hidden">
+      <section class="v2-viz-card v2-rank-board" aria-label="명예의 전당">
         <div class="v2-card-h"><b>명예의 전당</b><span>${cat[1]} · 상위 ${Math.min(50, list.length)}명</span></div>
-        <div class="v2-tbl-scroll">
-          <table class="v2-rank-tbl">
-            <thead><tr><th>순위</th><th>소속</th><th>지휘관</th><th>계급·보직</th><th style="text-align:right">평정</th><th style="text-align:right">도달</th><th style="text-align:right">지지율</th><th style="text-align:center">훈장</th></tr></thead>
-            <tbody>${tableRows || `<tr><td colspan="8" style="padding:20px;text-align:center;color:#94A3B8">등록된 기록이 없습니다. '동기화'를 눌러 올려보세요!</td></tr>`}</tbody>
-          </table>
-        </div>
-      </div>
+        <p class="v2-rank-order">${cat[2]}</p>
+        ${rankedRows ? `<ol class="v2-rank-list">${rankedRows}</ol>` : '<p class="v2-rank-empty">선택한 조건에 등록된 기록이 없습니다.</p>'}
+      </section>
     </div>
   </div>`;
 }
@@ -2337,7 +2349,7 @@ function renderRecord() { /* 인사기록: 좌측 고정 프로필 + 우측 4개
   const isMinView = !isCivView && !!career.minister;
   const donutPct = isCivView || career.minister ? 100 : Math.min(100, Math.round((rl.pct * 0.5 + (evCur.n / Math.max(1, bdCur.need)) * 0.5) * 100));
   const donutMeta = isCivView || career.minister ? `${recRankTitle}` : `${rl.next ? `${rl.next} 진급` : "최고 계급"} · ${evCur.n}/${bdCur.need}회`;
-  let h = `<div class="mi"><div class="mi-l">`
+  let h = `<div class="mi${recTab === "global" ? " is-global" : ""}"><div class="mi-l">`
     + `<div class="mi-por-w">${isAnyPres ? `<div class="mi-por minp">${presidentPortraitHTML(null, true)}</div>` : isCivView ? `<div class="mi-por civp">${face({ ...agedFace(cmdr.face, myGrade()), civ: true, bg: "#2b3446", live: "self-actor" }, 280)}${presMarkImg}</div>` : isMinView ? `<div class="mi-por minp">${ministerPortraitHTML(null, true)}</div>` : portraitHTML(career.finalUniform?.grade ?? rl.r, career.finalUniform)}</div><p class="uniform-caption">${usIsPotus() ? `${usPresTitle()} · The White House` : isAnyPres ? `대한민국 대통령 · ${escapeTitle(cmdr.name)}` : isMinView ? `${mTitle} · ${escapeTitle(cmdr.name)}` : career.finalUniform ? `${rankLabel(career.finalUniform.grade)} · ${postLabel(career.finalUniform.title)} · ${career.finalUniform.date}` : `${rankLabel(rl.r)} · ${postLabel(postOf(rl.r))} · ${careerDate(dd.week)}`}</p>${mySignHTML()}<button type="button" data-act="opensig" class="my-sign-btn">${V2_ICO.edit} ${career.customSign ? "내 서명 수정" : "내 서명 만들기"}</button><div class="mi-card"><div><div class="mi-rk">${badge(rl.r, 22)}<b>${recRankTitle}</b></div><div class="mi-nm" style="display:flex;align-items:center;gap:6px">${cmdr.name}<button type="button" data-act="renamecmdr" title="이름 · 초상화 변경" style="padding:2px 7px;font-size:10.5px;border-radius:4px;background:rgba(255,255,255,.08);border:1px solid rgba(148,163,184,.35);color:#cbd5e1;cursor:pointer;font-weight:600">변경</button></div><div class="mi-t">${recSubTitle}</div><div style="font-size:11px;color:#9fc5e2;margin-top:3px">임관 출신 · ${originBadgeLabel()}</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button data-act="pvcomm" style="padding:4px 9px;font-size:11px;border-radius:4px;background:rgba(242,202,92,.14);border:1px solid rgba(242,202,92,.45);color:#ffe082;cursor:pointer;font-weight:700">${isUS() ? "초임 2LT 임관장" : isJP() ? `초임 ${rankLabel(0)} 임관장` : "초임 소위 임관장"}</button><button data-act="pvlive" style="padding:4px 9px;font-size:11px;border-radius:4px;background:rgba(96,165,250,.16);border:1px solid rgba(96,165,250,.5);color:#bfdbfe;cursor:pointer;font-weight:700">라이브 모션</button></div></div></div>`
     + cameoBannerHTML()
     + promoDonutSVG(donutPct, rl.next ? `${rl.next} 진급 요건` : "최종 경력", donutMeta)
@@ -3421,6 +3433,19 @@ $("#recordP").addEventListener("keydown", e => {
     showMedal(ribbon.dataset.medal);
   }
 });
+$("#recordP").addEventListener("change", (e) => {
+  const input = e.target.closest("[data-rank-control]");
+  if (!input) return;
+  switch (input.id) {
+    case "rank-period": globalSeason = input.value; break;
+    case "rank-nation": globalFilter = input.value; break;
+    case "rank-sort": globalSort = input.value; break;
+    case "rank-hardcore": globalHardcoreOnly = input.checked; break;
+  }
+  sfx.click();
+  renderRecord();
+  $(`#${input.id}`)?.focus({ preventScroll: true });
+});
 $("#recordP").addEventListener("click", (e) => {
   const ribbon = e.target.closest("[data-medal]"); if (ribbon) { showMedal(ribbon.dataset.medal); return; }
   const hofT = e.target.closest("[data-hof-toggle]"); if (hofT) { sfx.click(); hofOpen = !hofOpen; renderRecord(); return; }
@@ -3428,9 +3453,6 @@ $("#recordP").addEventListener("click", (e) => {
   const rt = e.target.closest("[data-rectab]"); if (rt) { sfx.click(); recTab = rt.dataset.rectab; renderRecord(); if (recTab === "global") { syncLeaderboardScore(currentOnlineRecord()).then(() => fetchLeaderboard({ force: true })).then(() => renderRecord()); } return; }
   if (e.target.closest('[data-act="renamecmdr"]')) { sfx.click(); openCmdr(); return; }
   if (e.target.closest(".my-sign-btn")) { sfx.click(); promptCustomSignature(() => { if (screen === "record") renderRecord(); }); return; }
-  const gf = e.target.closest("[data-gfilter]"); if (gf) { sfx.click(); globalFilter = gf.dataset.gfilter; renderRecord(); return; }
-  const gse = e.target.closest("[data-gseason]"); if (gse) { sfx.click(); globalSeason = gse.dataset.gseason; renderRecord(); return; }
-  const gs = e.target.closest("[data-gsort]"); if (gs) { sfx.click(); globalSort = gs.dataset.gsort; renderRecord(); return; }
   const gsync = e.target.closest("[data-gsync]"); if (gsync) { sfx.click(); toast("글로벌 랭킹 동기화 중..."); syncLeaderboardScore(currentOnlineRecord(), { force: true }).then(() => fetchLeaderboard({ force: true })).then(() => { renderRecord(); toast("글로벌 랭킹을 최신화했습니다."); }); return; }
   const uniBtn = e.target.closest("[data-uni-rank]");
   if (uniBtn) {
