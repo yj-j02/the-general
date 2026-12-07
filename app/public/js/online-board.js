@@ -29,8 +29,13 @@ export function onOnlineBoardUpdate(fn) {
 }
 
 export function getOnlineState() {
-  /* 욕설·성적 표현 이름은 순위표에서 빼고, 접속자 목록에서는 가린다 */
-  return { onlinePlayers: onlinePlayers.map((p) => (isBadName(p?.name) ? { ...p, name: safeName(p.name) } : p)), rows: cachedRows.filter((r) => !isBadName(r?.name)) };
+  /* 욕설·성적 표현·테스터 이름은 순위표에서 빼고, 접속자 목록에서도 제외한다 */
+  return {
+    onlinePlayers: onlinePlayers
+      .filter((p) => !isExcludedLeaderboardName(p?.name))
+      .map((p) => (isBadName(p?.name) ? { ...p, name: safeName(p.name) } : p)),
+    rows: cachedRows.filter((r) => !isExcludedLeaderboardName(r?.name)),
+  };
 }
 
 async function getClient() {
@@ -94,11 +99,12 @@ export async function updatePresence(myMeta) {
   }
 }
 
-const EXCLUDED_NAME_RE = /^(무명|테스트|test\d*|admin|관리자|익명|temp|dummy)$/i;
+const EXCLUDED_NAME_RE = /^(무명|익명|temp|dummy)$/i;
+const EXCLUDED_CONTAINS_RE = /(테스터|테스트|tester|livetest|^test\d*$|^test[-_0-9]+|admin|관리자)/i;
 
 export function isExcludedLeaderboardName(name = "") {
   const n = String(name || "").trim();
-  return !n || EXCLUDED_NAME_RE.test(n) || isBadName(n);
+  return !n || EXCLUDED_NAME_RE.test(n) || EXCLUDED_CONTAINS_RE.test(n) || isBadName(n);
 }
 
 /** 3초 안에 끝나지 않으면 null (느린 네트워크에서 임관·이름 변경이 멈추지 않게) */

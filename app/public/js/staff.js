@@ -91,10 +91,10 @@ const BR_ALIAS = { ops: "sea", int: "tac", log: "acq", air: "mar" };
 export const normBranch = (b) => (BRANCHES[b] ? b : BR_ALIAS[b] || "sea");
 export const serviceOf = (b = staff.branch) => { const br = BRANCHES[normBranch(b)]; return br?.svc && br.svc !== "joint" ? br.svc : staff.service || "navy"; };
 /** Hidden posting tier for promotion board odds (never shown to the player): "key" (요직) / "std" (보통) / "back" (한직). */
-const KEY_POSTS = new Set(["보병연대장", "보병대대장", "공병대대장", "공병여단장", "K2 전차대대장", "K9 포병대대장", "특전여단장", "기갑여단장", "화력여단장", "보병사단장", "기계화보병사단장", "미사일전략사령관", "해병대 제1사단장", "수도방위사령관", "군단장", "기동군단장", "해병대사령관", "지상작전사령관", "제2작전사령관", "육군참모차장",
-  "구축함 함장", "214급 잠수함장", "안창호급 잠수함장", "구축함전대장", "해상전투단장", "잠수함전단장", "제2함대사령관", "잠수함사령관", "해군작전사령관", "해군참모차장",
-  "F-35A 비행대대장", "패트리어트 대대장", "항공작전전대장", "전투비행단장", "공중전투사령관", "미사일방어사령관", "공군작전사령관", "공군참모차장",
-  "방위사업청 사업담당", "전력기획처장", "국방부 정책기획과장", "합참 전략기획과장", "국방정책실 국장", "NSC 안보비서관", "국방정보본부장", "합동참모차장", "합참 전략기획본부장", "합참 군사지원본부장", "한미연합사 부사령관",
+const KEY_POSTS = new Set(["보병연대장", "보병대대장", "공병대대장", "공병여단장", "K2 전차대대장", "K9 포병대대장", "특전여단장", "기갑여단장", "기갑여단장(준장)", "화력여단장", "포병여단장", "보병사단장", "기계화보병사단장", "미사일전략사령관", "국방시설본부장", "육군군수사령관", "군수사령관", "해병대 제1사단장", "상륙여단장", "수도방위사령관", "군단장", "기동군단장", "해병대사령관", "지상작전사령관", "제2작전사령관", "육군참모차장", "육군참모총장", "육군원수",
+  "구축함 함장", "214급 잠수함장", "안창호급 잠수함장", "구축함전대장", "해상전투단장", "잠수함전단장", "제2함대사령관", "잠수함사령관", "해군작전사령관", "해군참모차장", "해군참모총장", "해군원수",
+  "F-35A 비행대대장", "패트리어트 대대장", "항공작전전대장", "전투비행단장", "공중전투사령관", "방공유도탄여단장", "미사일방어사령관", "방공관제사령관", "공군작전사령관", "공군참모차장", "공군참모총장", "공군원수",
+  "방위사업청 사업담당", "전력기획처장", "국방부 정책기획과장", "합참 전략기획과장", "국방정책실 국장", "NSC 안보비서관", "국방정보본부장", "합동참모차장", "합동참모의장", "국군원수", "합참 전략기획본부장", "합참 군사지원본부장", "한미연합사 부사령관",
   "Infantry Battalion Commander", "Combined Arms Bn Commander", "Brigade Combat Team Commander", "Engineer Brigade Commander", "CG, 82nd Airborne Division", "CG, 1st Armored Division", "CG, 25th Infantry Division", "CG, XVIII Airborne Corps", "CG, III Armored Corps", "CG, I Corps", "Chief of Engineers & CG, USACE", "Deputy CG, FORSCOM", "CG, U.S. Army Forces Command", "CG, U.S. Army Pacific (USARPAC)", "Vice Chief of Staff of the Army",
   "CO, Arleigh Burke-class DDG", "CO, Virginia-class SSN", "CO, Ohio-class SSBN", "Commander, Carrier Strike Group", "Commander, Carrier Strike Group 5", "Commander, U.S. 7th Fleet", "Commander, U.S. 3rd Fleet", "Commander, Naval Submarine Forces", "Commander, Naval Air Forces", "Deputy CNO (Operations)", "Commander, U.S. Pacific Fleet", "Commander, USINDOPACOM",
   "Commander, F-35A Fighter Sq", "Commander, 1st Fighter Wing", "Commander, 7th Air Force", "Commander, 11th Air Force", "Commander, 16th Air Force", "Deputy Commander, NORAD", "Deputy CSAF (Operations)", "Commander, Pacific Air Forces", "Commander, Air Combat Command", "Director of the Joint Staff (DJS)", "Vice Chairman, Joint Chiefs (VCJCS)", "NSC Military Advisor"]);

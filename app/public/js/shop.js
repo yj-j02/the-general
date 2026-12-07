@@ -82,6 +82,7 @@ function econCheck(p, a) {
     return null;
   }
   if (a.kind === "admin") return econIsAdminCode(a.code) ? null : "bad code";
+  if (a.kind === "adminOff") return null;
   if (a.kind === "setxp") return p.admin && econInt(a.xp, 0, 10000000) ? null : "admin only"; /* admin: jump to any rank for testing */
   if (a.kind === "select") return p.owned.indexOf(a.ship) >= 0 ? null : "not owned";
   if (a.kind === "upgrade") {
@@ -107,6 +108,8 @@ function econApply(p, a) {
     q.xp = a.xp;
   } else if (a.kind === "admin") {
     q.admin = true;
+  } else if (a.kind === "adminOff") {
+    q.admin = false;
   } else if (a.kind === "select") {
     q.ship = a.ship;
   } else if (a.kind === "upgrade") {
