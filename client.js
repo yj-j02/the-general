@@ -29,7 +29,7 @@ import { MODERN, TRANSPORT, Ship, solve, leadPoint, brain, escort, mkBrain, upda
 import { air, dirFrom, clearAir, updateAir } from "./js/air.js";
 import { aaGun, updateAAGun, jetPit, updateJetPit } from "./js/interior.js";
 import { soldier, animSoldier, fireSoldier, garandVM, mgVM, updateGarand, updateMG } from "./js/infantry.js";
-import { altPostsFor, originBranch, hardPostsFor } from "./js/staff.js";
+import { altPostsFor, originBranch, hardPostsFor, postTier } from "./js/staff.js";
 import { isJP } from "./js/staff.js";
 import { STAFF_ROLES, STAFF, TRAITS, staff, officer, skillOf, appoint, staffMods, staffServe, canAppoint, canFill, candidates, roleTitle, ECH, echOf, staffFor, FLAG_POSTS, FLEET_CDR, SERVICES, BRANCHES, normBranch, serviceOf, careerTitle, setService, setBranch, POST_RANK, holds, saveStaff, isUS, setNation, curServices, curBranches, curFlagPosts, flagPostsForTrack } from "./js/staff.js";
 import { koreanUsRanks, toggleUsRankLanguage, insigniaUS, US_PAY, US_BRANCHES, US_SERVICES, usRankName, usRankFull, US_SVC_ORG, usNpcName, usDischargeEndingOf } from "./js/us-ranks.js";
@@ -62,7 +62,7 @@ const withMin = (m) => { const F = minFx(); return { ...m, outK: m.outK * F.outK
 /** 2회차 특전: 초반(소위~대위) 봉급 +50%, 중장부터 원수 승진 경험치 ×1.43 */
 const ngFlags = () => { const L = legacy(); if (!L?.medal) return {}; const g = myGrade(); return { ...(g <= 2 ? { ngPay: 1 } : {}), ...(L.minister && g >= 8 ? { ngXp: 1 } : {}) }; };
 let usPresPreview = false;
-let hqView = "duty", minDirect = false, minDirect3d = false, dutyDirect = false, returnToHQ = false, svcDraft = null;
+let hqView = "duty", minDirect = false, minDirect3d = false, dutyDirect = false, returnToHQ = false, svcDraft = null, rebranchOpen = false;
 import { FOCUS, PASS, minBattles, needWeeks, weeksOf, scoreBattle, recordEval, evalOf, board, marshalQuest, setCap, deferNote } from "./js/service.js";
 import { openMarshalWar } from "./js/marshal-war.js";
 import { availableRetireRoutes, resolveRetireRoute, RETIRE_SCENARIOS, retireScenarioHTML } from "./js/retire-routes.js";
@@ -99,7 +99,9 @@ function flush() { if (!serverSeen || socket?.readyState !== WebSocket.OPEN) ret
 setInterval(() => { if (socket?.readyState === WebSocket.OPEN) socket.send("__ping"); }, 30000);
 function act(a) {
   const e = econCheck(profile, a); if (e) { toast(ERR[e] || e); sfx.deny(); return false; }
-  profile = econApply(profile, a); saveProfile(); outbox.push(a); flush(); refreshMenus(); return true;
+  profile = econApply(profile, a);
+  if (a.kind === "admin") { career.adminUsed = true; saveCareer(); }
+  saveProfile(); outbox.push(a); flush(); refreshMenus(); return true;
 }
 
 // ── ui helpers ──────────────────────────────────────────────────────────────
@@ -1076,20 +1078,57 @@ function pmGo(n) {
 }
 /** 보직 순환: at each promotion pick the next posting — stay on your branch line or cross over (the career and its evaluation weights follow). */
 let pmPostG = 0, pmPostOpts = [], pmPostSel = null;
+function billetTierInfo(title) {
+  const tier = postTier(title);
+  if (tier === "key") return { tier, label: "요직", cls: "tier-key", req: "평정 75+ · 평판 50+" };
+  if (tier === "back") return { tier, label: "한직", cls: "tier-back", req: "상시 가능" };
+  return { tier: "std", label: "일반", cls: "tier-std", req: "평정 58+" };
+}
+function billetMeritFor(grade = myGrade()) {
+  const g = Math.max(0, Math.min(10, grade));
+  const d = dutyState(), rep = d.rep ?? 55;
+  const eCur = evalOf(g), ePrev = g > 0 ? evalOf(g - 1) : { n: 0, avg: 0 };
+  const e = ePrev.n ? ePrev : eCur;
+  const lastScore = career.boardHistory?.at(-1)?.score;
+  const score = e.n ? e.avg : (lastScore ?? rep);
+  return {
+    score,
+    rep,
+    keyUnlocked: !!profile.admin || (score >= 75 && rep >= 50),
+    stdUnlocked: !!profile.admin || score >= 58,
+  };
+}
+function isBilletUnlocked(title, merit) {
+  const tier = postTier(title);
+  if (tier === "key") return merit.keyUnlocked;
+  if (tier === "std") return merit.stdUnlocked;
+  return true;
+}
 function renderPostPick(g) {
   const el = $("#pmPost"); if (!el || !staff.branch) { if (el) el.innerHTML = ""; return; }
   const br0 = normBranch(staff.branch), sv = serviceOf(br0), SV = curServices(), BR = curBranches(), svName = (SV[sv] || SV.navy).n;
+  const merit = billetMeritFor(g);
+  const hardPick = hardPostsFor(sv, g).find(Boolean) || null;
   if (g >= 6 && g <= 9) {
     if (pmPostG !== g || !pmPostOpts.length || typeof pmPostOpts[0] !== "object") {
       pmPostG = g;
       const assigned = career.post?.g === g ? career.post.t : null;
       const occupied = new Set((dutyState().rivals || []).filter(r => r.g === g).map(r => r.post));
       const options = flagPostsForTrack(g, br0, sv).filter(p => pmPreview || !occupied.has(p.t) || p.t === assigned);
-      const available = !pmPreview && g === 9 && assigned ? options.filter(p => p.t === assigned) : options;
-      const first = available.find(p => p.t === assigned) || available.find(p => p.t === careerTitle(g)) ||
-        available.find(p => p.b === br0) || available[0];
-      pmPostOpts = first ? [first, ...available.filter(p => p !== first)] : [];
+      const baseList = !pmPreview && g === 9 && assigned ? options.filter(p => p.t === assigned) : options;
+      const list = [...baseList];
+      if (g < 9 && hardPick && !list.some((p) => p.t === hardPick)) {
+        list.push({ g, b: br0, svc: sv, t: hardPick, isHard: true });
+      }
+      const unlockedList = list.filter((p) => isBilletUnlocked(p.t, merit));
+      const first = unlockedList.find(p => p.t === assigned) || unlockedList.find(p => p.t === careerTitle(g)) ||
+        unlockedList.find(p => p.b === br0) || unlockedList[0] || list[0];
+      pmPostOpts = first ? [first, ...list.filter(p => p !== first)] : list;
       pmPostSel = first?.t || null;
+      if (!pmPreview && pmPostSel && assigned && !isBilletUnlocked(assigned, merit)) {
+        career.post = { g, t: pmPostSel };
+        saveCareer();
+      }
     }
   } else if (pmPostG !== g || !pmPostOpts.includes(br0)) {
     pmPostG = g;
@@ -1098,13 +1137,34 @@ function renderPostPick(g) {
     const allowed = Object.keys(BR).filter((k) => k === br0 || (k === org && BR[k].svc === sv) || (g >= 3 && BR[k].svc === "joint"));
     const seen = new Set([BR[br0].t[g]]), others = [];
     for (const k of allowed.filter((k) => k !== br0)) { const t = BR[k].t[g]; if (!seen.has(t)) { seen.add(t); others.push(k); } }
-    const alts = altPostsFor(br0, g).filter((t) => !seen.has(t)).map((t) => `alt:${t}`); /* altPostsFor가 국적별 목록을 고른다 (미군은 BETA) */
-    pmPostOpts = [br0, ...alts, ...others]; pmPostSel = career.post?.g === g && alts.includes(`alt:${career.post.t}`) ? `alt:${career.post.t}` : br0;
+    const alts = altPostsFor(br0, g).filter((t) => !seen.has(t)).map((t) => { seen.add(t); return `alt:${t}`; });
+    if (hardPick && !seen.has(hardPick)) alts.push(`alt:${hardPick}`);
+    pmPostOpts = [br0, ...alts, ...others];
+    const titleForKey = (k) => (k.startsWith("alt:") ? k.slice(4) : BR[k]?.t[g] || "");
+    const curSel = career.post?.g === g && alts.includes(`alt:${career.post.t}`) ? `alt:${career.post.t}` : br0;
+    const unlockedOpt = isBilletUnlocked(titleForKey(curSel), merit) ? curSel : (pmPostOpts.find((k) => isBilletUnlocked(titleForKey(k), merit)) || pmPostOpts[0]);
+    pmPostSel = unlockedOpt;
+    if (!pmPreview && unlockedOpt !== br0 && !isBilletUnlocked(BR[br0].t[g], merit)) {
+      const ut = titleForKey(unlockedOpt);
+      if (unlockedOpt.startsWith("alt:")) career.post = { g, t: ut };
+      saveCareer();
+    }
   }
-  if (typeof pmPostOpts[0] === "object") { el.innerHTML = `<div class="pk-h">장성 보직 선택 · ${svName} 및 합동 ${rankLabel(g, sv)} 보직</div><div class="pst-row">${pmPostOpts.map(p => `<button class="pst${p.t === pmPostSel ? " on" : ""}" data-fpost="${p.t}"><i>${p.b === br0 ? "현 병과 계속" : p.svc === "joint" ? "합동 보직" : "보직 전환"}</i><b>${postLabel(p.t)}</b><small>${hint(p.t)}</small><span>평정 중점: ${FOCUS[p.b].f}</span></button>`).join("")}</div>`; return; }
-  el.innerHTML = `<div class="pk-h">보직 선택 · ${svName}${g >= 3 ? " · 공통 융합" : ""} 트랙 (${rankLabel(g, sv)})</div><div class="pst-row">${pmPostOpts.map((k, i) => {
-    if (k.startsWith("alt:")) { const t = k.slice(4); return `<button class="pst${k === pmPostSel ? " on" : ""}" data-post="${k}"><i>같은 병과 · 다른 보직</i><b>${postLabel(t)}</b><small>${hint(t)}</small><span>평정 중점: ${FOCUS[br0].f}</span></button>`; }
-    return `<button class="pst${k === pmPostSel ? " on" : ""}" data-post="${k}"><i>${i === 0 ? "현 병과 계속" : BR[k].svc === "joint" ? "융합 전과" : "임관 병과 복귀"}</i><b>${postLabel(BR[k].t[g])}</b><small>${hint(BR[k].t[g])}</small><span>평정 중점: ${FOCUS[k].f}</span></button>`;
+  const meritNote = `<div class="v2-merit-bar"><span>내 평가 <b>평정 ${merit.score}점 · 평판 ${merit.rep}점</b></span><small>요직 75+ (평판 50+) · 일반 58+ · 한직 상시</small></div>`;
+  if (typeof pmPostOpts[0] === "object") {
+    el.innerHTML = `<div class="pk-h">장성 보직 선택 · ${svName} 및 합동 ${rankLabel(g, sv)} 보직</div>${meritNote}<div class="pst-row">${pmPostOpts.map(p => {
+      const info = billetTierInfo(p.t), unlocked = isBilletUnlocked(p.t, merit);
+      return `<button class="pst${p.t === pmPostSel ? " on" : ""}${unlocked ? "" : " is-locked"}" data-fpost="${p.t}" ${unlocked ? "" : "disabled"}><i>${p.isHard ? "한직 순환" : p.b === br0 ? "현 병과 계속" : p.svc === "joint" ? "합동 보직" : "보직 전환"} <span class="v2-tier-pill ${info.cls}">${info.label}</span></i><b>${postLabel(p.t)}</b><small>${unlocked ? hint(p.t) : `잠금 · ${info.req} 필요`}</small><span>평정 중점: ${FOCUS[p.b]?.f || FOCUS[br0].f}</span></button>`;
+    }).join("")}</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="pk-h">보직 선택 · ${svName}${g >= 3 ? " · 공통 융합" : ""} 트랙 (${rankLabel(g, sv)})</div>${meritNote}<div class="pst-row">${pmPostOpts.map((k, i) => {
+    if (k.startsWith("alt:")) {
+      const t = k.slice(4), info = billetTierInfo(t), unlocked = isBilletUnlocked(t, merit);
+      return `<button class="pst${k === pmPostSel ? " on" : ""}${unlocked ? "" : " is-locked"}" data-post="${k}" ${unlocked ? "" : "disabled"}><i>${info.tier === "back" ? "한직 배정" : "같은 병과 · 다른 보직"} <span class="v2-tier-pill ${info.cls}">${info.label}</span></i><b>${postLabel(t)}</b><small>${unlocked ? hint(t) : `잠금 · ${info.req} 필요`}</small><span>평정 중점: ${FOCUS[br0].f}</span></button>`;
+    }
+    const t = BR[k].t[g], info = billetTierInfo(t), unlocked = isBilletUnlocked(t, merit);
+    return `<button class="pst${k === pmPostSel ? " on" : ""}${unlocked ? "" : " is-locked"}" data-post="${k}" ${unlocked ? "" : "disabled"}><i>${i === 0 ? "현 병과 계속" : BR[k].svc === "joint" ? "융합 전과" : "임관 병과 복귀"} <span class="v2-tier-pill ${info.cls}">${info.label}</span></i><b>${postLabel(t)}</b><small>${unlocked ? hint(t) : `잠금 · ${info.req} 필요`}</small><span>평정 중점: ${FOCUS[k].f}</span></button>`;
   }).join("")}</div>`;
 }
 let pmOpts = null;
@@ -2089,7 +2149,7 @@ function currentOnlineRecord() {
     approval: presidentApproval(),
     hardcore: hardcoreValid(),
     easy_run: !!career.easyRun,
-    admin_run: !!profile.admin,
+    admin_run: !!(profile.admin || career.adminUsed),
     route_info: careerRouteSummary(),
   };
 }
@@ -2283,7 +2343,7 @@ function renderRecord() { /* 인사기록: 좌측 고정 프로필 + 우측 4개
     + promoDonutSVG(donutPct, rl.next ? `${rl.next} 진급 요건` : "최종 경력", donutMeta)
     + ((isCivView || isMinView) && career.finalUniform ? `<details class="final-uniform"><summary>마지막 정복 초상 · ${postLabel(career.finalUniform.title)}</summary>${portraitHTML(career.finalUniform.grade, career.finalUniform)}</details>` : "")
     + ministerHTML(rl)
-    + (profile.admin ? `<div class="mi-adm">관리자 · 실제 계급 변경 <select id="setRank">${ECON_RANKS.map((_, i) => `<option value="${i}"${i === rl.r ? " selected" : ""}>${isUS() ? `${US_PAY[i]} · ` : ""}${rankLabel(i, svk)}</option>`).join("")}</select><button data-act="setrank">변경</button><small>경험치가 그 계급 기준으로 바뀌어 해금·직함·사령부·견장이 모두 실제로 바뀝니다.</small></div><div class="mi-adm">관리자 모드 · 진급 연출 미리보기 <select id="pvRank">${ECON_RANKS.slice(1).map((_, i) => `<option value="${i + 1}"${i + 1 === 6 ? " selected" : ""}>${isUS() ? `${US_PAY[i + 1]} · ` : ""}${rankLabel(i + 1, svk)}</option>`).join("")}</select><button data-act="pvpromo">보기</button><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button data-act="pvcomm">소위 임관식 보기</button><button data-act="pvinquiry">청문회 위기 보기</button><button data-act="pvmarshal">5성 원수 추대장 보기</button><button data-act="pvminoffer">장관 오퍼 보기</button><button data-act="pvmincert">장관 임명장 보기</button><button data-act="pvprescert">대통령 취임장 보기</button></div><div style="margin-top:8px;padding-top:7px;border-top:1px dashed rgba(242,202,92,.3)"><b>음성 대사(VO) 65종 청취 테스트</b><div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap"><select id="pvVo" style="flex:1;min-width:190px">${VO_CATALOG.map(([num, lbl]) => `<option value="${num}">${lbl}</option>`).join("")}</select><button data-act="pvvo">▶ 음성 재생</button><button data-act="pvstopvo">■ 정지</button></div></div><small>실제 계급·경험치·전역 상태는 바뀌지 않습니다</small></div>` : `<details class="v2-adm-fold"><summary>관리자 코드</summary><div class="hq-adm in"><input id="miAdmin" type="password" maxlength="32" placeholder="관리자 코드" autocomplete="off"><button data-act="miadmin">적용</button></div></details>`)
+    + (profile.admin ? `<div class="mi-adm">관리자 · 실제 계급 변경 <select id="setRank">${ECON_RANKS.map((_, i) => `<option value="${i}"${i === rl.r ? " selected" : ""}>${isUS() ? `${US_PAY[i]} · ` : ""}${rankLabel(i, svk)}</option>`).join("")}</select><button data-act="setrank">변경</button><button type="button" data-act="adminoff" class="adm-off" style="margin-left:6px">✕ 관리자 모드 끄기</button><small>경험치가 그 계급 기준으로 바뀌어 해금·직함·사령부·견장이 모두 실제로 바뀝니다.</small></div><div class="mi-adm">관리자 모드 · 진급 연출 미리보기 <select id="pvRank">${ECON_RANKS.slice(1).map((_, i) => `<option value="${i + 1}"${i + 1 === 6 ? " selected" : ""}>${isUS() ? `${US_PAY[i + 1]} · ` : ""}${rankLabel(i + 1, svk)}</option>`).join("")}</select><button data-act="pvpromo">보기</button><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button data-act="pvcomm">소위 임관식 보기</button><button data-act="pvinquiry">청문회 위기 보기</button><button data-act="pvmarshal">5성 원수 추대장 보기</button><button data-act="pvminoffer">장관 오퍼 보기</button><button data-act="pvmincert">장관 임명장 보기</button><button data-act="pvprescert">대통령 취임장 보기</button></div><div style="margin-top:8px;padding-top:7px;border-top:1px dashed rgba(242,202,92,.3)"><b>음성 대사(VO) 65종 청취 테스트</b><div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap"><select id="pvVo" style="flex:1;min-width:190px">${VO_CATALOG.map(([num, lbl]) => `<option value="${num}">${lbl}</option>`).join("")}</select><button data-act="pvvo">▶ 음성 재생</button><button data-act="pvstopvo">■ 정지</button></div></div><small>실제 계급·경험치·전역 상태는 바뀌지 않습니다</small></div>` : `<details class="v2-adm-fold"><summary>관리자 코드</summary><div class="hq-adm in"><input id="miAdmin" type="password" maxlength="32" placeholder="관리자 코드" autocomplete="off"><button data-act="miadmin">적용</button></div></details>`)
     + `</div><div class="mi-r">${recTabsHTML}${rBody}</div></div>`;
   $("#recordP").innerHTML = h;
 }
@@ -2349,8 +2409,9 @@ function renderBranchPick() {
   const svk = svcDraft || staff.service || "navy", SV = curServices(), BR = curBranches();
   const svcs = Object.entries(SV).map(([k, S]) => `<button class="svc-card${k === svk ? " on" : ""}" data-svc="${k}"><div class="sv-h"><span>${serviceEmblem(k)} ${S.n}</span><small>${S.en}</small></div><div style="display:flex;gap:10px;align-items:center">${face({ ...agedFace(cmdr.face, 0), svc: k }, 52)}<div><div class="sv-m">${S.motto}</div><p>${S.d}</p></div></div></button>`).join("");
   const brs = Object.entries(BR).filter(([, B]) => B.svc === svk);
-  const cards = brs.map(([k, B]) => `<div class="hq-br"><h4>${postLabel(B.n)}</h4><p>${B.d}</p><div class="hq-bb">특화 버프 · ${B.bonus}</div><ol>${B.t.map((t, i) => `<li${i >= 8 ? ' class="sh"' : ""}><span>${insignia(i, 13)}${rankLabel(i, svk)}</span>${postLabel(t)}</li>`).join("")}</ol><button data-branch="${k}">${SV[svk].n} ${postLabel(B.n)} 임관</button></div>`).join("");
-  $("#hqP").innerHTML = `<div class="hq-head"><div><h3>STEP 1 · ${isUS() ? "미합중국 3군 (Army · Navy · Air Force) 군종 및 병과 선택" : isJP() ? "자위대(육·해·공) 군종 및 병과 선택" : "대한민국 3군(육·해·공) 군종 및 병과 선택"}</h3><p>${isUS() ? "O-1 소위로 임관했습니다. 미 육·해·공군 군종을 선택하면 미군 정복·계급장(바→오크리프→독수리→별)과 펜타곤 지휘계통이 적용됩니다." : "소위로 임관했습니다. 군종(육군·해군·공군)을 고르면 해당 군종 정복과 병과 트랙이 적용됩니다. 진급 시에도 소속 군종 보직(영관급부터 공통 융합 트랙 포함)만 선택할 수 있습니다."}</p></div></div><div class="svc-grid">${svcs}</div><div class="hq-brs">${cards}</div>`;
+  const cards = brs.map(([k, B]) => `<div class="hq-br"><h4>${postLabel(B.n)}</h4><p>${B.d}</p><div class="hq-bb">특화 버프 · ${B.bonus}</div><ol>${B.t.map((t, i) => { const info = billetTierInfo(t); return `<li${i >= 8 ? ' class="sh"' : ""}><span>${insignia(i, 13)}${rankLabel(i, svk)}</span>${postLabel(t)} <em class="v2-tier-pill ${info.cls}">${info.label}</em></li>`; }).join("")}</ol><button data-branch="${k}">${SV[svk].n} ${postLabel(B.n)} 임관</button></div>`).join("");
+  const closeBtn = staff.branch ? `<button type="button" class="hq-branch-close" data-rebranch-close="1" aria-label="군종·병과 변경 닫기" title="닫기">×</button>` : "";
+  $("#hqP").innerHTML = `<div class="hq-head"><div><h3>${staff.branch ? "군종 및 병과 변경" : `STEP 1 · ${isUS() ? "미합중국 3군 (Army · Navy · Air Force) 군종 및 병과 선택" : isJP() ? "자위대(육·해·공) 군종 및 병과 선택" : "대한민국 3군(육·해·공) 군종 및 병과 선택"}`}</h3><p>${isUS() ? "미 육·해·공군 군종을 선택하면 미군 정복·계급장과 펜타곤 지휘계통이 적용됩니다." : "군종(육군·해군·공군)과 병과를 고르면 해당 정복과 보직 트랙이 적용됩니다."}</p></div>${closeBtn}</div><div class="svc-grid">${svcs}</div><div class="hq-brs">${cards}</div>`;
 }
 function marshalCardHTML(g) {
   if (g !== 9) return "";
@@ -2535,7 +2596,7 @@ function renderDutyDesk() {
   const crFmRec = cr && cr.domain !== "navy";
   const crCard = cr ? `<div id="duty-crisis" class="mn-card mn-dk mn-nsc"><b>${cr.tag} — ${cr.title}</b><p>${cr.desc}</p><div class="dm-ops"><button class="dm-op" data-duty="del">① 자동 위임</button><button class="dm-op fm" data-duty="fm">② FM 합동 작전 지휘${crFmRec ? " ★추천" : ""}</button><button class="dm-op d3" data-duty="3d">③ 3D 직접 개입${!crFmRec ? " ★추천" : ""}</button></div></div>` : "";
   const minBtn = g >= 9 ? `<div class="mn-card" style="border-color:rgba(255,209,102,.45)"><b>${isUS() ? "미 국방장관 (SecDef) 지명 안내" : "국방부장관 지명 안내"}</b><p style="font-size:11.5px;color:#d6e2ec">문민통제 원칙에 따라 현역 대장 복무를 마치고 <b>전역 신청</b>하면 대통령실로부터 공식 국방부장관 지명 오퍼가 도착합니다.</p></div>` : "";
-  const admDuty = profile.admin ? `<div class="adm-bar"><b>관리자 시험</b><button data-baltest="1">밸런스 시험</button><button data-duty="admrank">+1계급 진급</button><button data-duty="tomin">→ ${isUS() ? "미 국방장관 취임" : "국방부장관 취임"}</button>${isUS() ? `<button data-uspres="preview">→ 미국 대선 시험 (538)</button>` : `<button data-adm="topres">→ 대선 시작</button><button data-adm="topotus">→ 대통령 취임</button>`}<button data-adm="reset0">↺ 소위부터 다시 시작</button></div>` : "";
+  const admDuty = profile.admin ? `<div class="adm-bar"><b>관리자 시험</b><button data-baltest="1">밸런스 시험</button><button data-duty="admrank">+1계급 진급</button><button data-duty="tomin">→ ${isUS() ? "미 국방장관 취임" : "국방부장관 취임"}</button>${isUS() ? `<button data-uspres="preview">→ 미국 대선 시험 (538)</button>` : `<button data-adm="topres">→ 대선 시작</button><button data-adm="topotus">→ 대통령 취임</button>`}<button data-adm="reset0">↺ 소위부터 다시 시작</button><button data-adm="off" class="adm-off">✕ 관리자 모드 끄기</button></div>` : "";
   const wrObj = d.warroom ? warroomById(d.warroom.id) : null;
   const wrStg = wrObj?.stages?.[d.warroom?.stage || 0];
   const warroomCard = wrObj && wrStg ? `<div id="duty-warroom" class="mn-card mn-dk mn-paper" style="--wrbg:url(${wrObj.bg});border-color:#ff6b57;box-shadow:0 0 22px rgba(255,107,87,.2)"><div class="dh"><div class="dt"><small style="color:#ff9485;font-weight:700">${wrObj.tag} · ${wrObj.defcon} (${(d.warroom.stage || 0) + 1}/${wrObj.stages.length}단계 · 누적 통제력 ${d.warroom.score || 0}/250+)</small><b>${wrStg.title}</b><span>장성급 3단계 워룸 위기 · 250점 이상 완벽 제압 시 원수(5성) 특별진급 공적 획득</span></div></div><p>${wrStg.desc}</p>${wrStg.opts.map((o, oi) => `<button data-duty="wr:${oi}"><b>${o.l}</b><small>${o.d}</small></button>`).join("")}</div>` : "";
@@ -2575,8 +2636,23 @@ function renderDutyDesk() {
   if (arcCard) dutyQueue.push({ key: "arc", label: "계급 스토리", urgent: true, html: `<span class="dm-pri-badge">계급 시그니처 스토리</span>${stripEmoji(arcCard)}` });
   if (rvEvCard) dutyQueue.push({ key: "rival", label: "동기 요청", html: stripEmoji(rvEvCard) });
   const ra = d.reassign && d.reassign.g === myGrade() ? d.reassign : null;
-  if (ra && ra.kind === "back") dutyQueue.push({ key: "reassign", label: "한직 발령", urgent: true, html: `<div id="duty-reassign" class="mn-card mn-dk mn-paper rs-back"><div class="dh"><div class="dt"><small>인사명령 · 한직 발령 내정</small><b>${postLabel(ra.opts[0])}(으)로 전보 내정</b><span>현 보직: ${postLabel(postOf(ra.g))} · ${rankLabel(ra.g)} · 사유: ${escapeTitle(ra.why || "인사 실적 부진")}</span></div></div><p>인사 실적이 기준에 못 미쳐 주요 보직에서 빠지게 됐습니다. 한직은 진급 심사에서 불리하게 작용합니다. 평정과 평판을 회복하면 다음 인사에서 좋은 보직을 다시 노릴 수 있습니다.</p><button data-reassign="0"><b>명령을 수용한다</b><small>${postLabel(ra.opts[0])} 부임 · 진급 심사 보직 평가 하락</small></button><button data-reassign="appeal"><b>인사 재심을 청구한다</b><small>30% 확률로 철회 · 기각되면 그대로 발령 + 군내 평판 −3</small></button></div>` });
-  else if (ra) dutyQueue.push({ key: "reassign", label: "인사명령", html: `<div id="duty-reassign" class="mn-card mn-dk mn-paper"><div class="dh"><div class="dt"><small>${isUS() ? "Personnel Orders" : "인사명령"} · ${isUS() ? "Reassignment" : "희망 보직 이동 내정"}</small><b>${isUS() ? "새 보직으로 이동 명령이 내려왔습니다" : "우수 인사 실적 — 희망 보직을 고르세요"}</b><span>현 보직: ${postLabel(postOf(ra.g))} · ${rankLabel(ra.g)}</span></div></div><p>${isUS() ? "Personnel command has slated you for a new billet at the same grade. Pick one, or ask to stay." : "평정과 평판이 우수해 인사사령부가 같은 계급의 다른 보직으로 이동을 내정했습니다. 희망 보직을 고르거나 현 보직 유임을 요청할 수 있습니다."}</p>${ra.opts.map((t, i) => `<button data-reassign="${i}"><b>${postLabel(t)}</b><small>${hint(t)}</small></button>`).join("")}<button data-reassign="stay"><b>${isUS() ? "Request to stay in current billet" : "현 보직 유임 요청"}</b><small>이동 없음 · 다음 인사명령까지 최소 26주</small></button></div>` });
+  if (ra) {
+    const rm = billetMeritFor(ra.g);
+    const items = (ra.opts || []).map((t, i) => {
+      const info = billetTierInfo(t), unlocked = isBilletUnlocked(t, rm);
+      return { t, i, info, unlocked };
+    });
+    const anyUnlocked = items.some((x) => x.unlocked);
+    const optsHTML = items.map(({ t, i, info, unlocked }) => {
+      const canClick = unlocked || (!anyUnlocked && i === items.length - 1);
+      return `<button data-reassign="${i}" ${canClick ? "" : "disabled"}><b>${postLabel(t)} <span class="v2-tier-pill ${info.cls}">${info.label}</span></b><small>${canClick ? hint(t) : `잠금 · ${info.req} 필요 (현재 평정 ${rm.score} · 평판 ${rm.rep})`}</small></button>`;
+    }).join("");
+    if (ra.kind === "back") {
+      dutyQueue.push({ key: "reassign", label: "보직 조정", urgent: true, html: `<div id="duty-reassign" class="mn-card mn-dk mn-paper rs-back"><div class="dh"><div class="dt"><small>인사명령 · 한직 조정 내정 (평정 ${rm.score}점 · 평판 ${rm.rep}점)</small><b>보직 인사명령이 하달되었습니다</b><span>현 보직: ${postLabel(postOf(ra.g))} · ${rankLabel(ra.g)} · 사유: ${escapeTitle(ra.why || "인사 실적 보완 필요")}</span></div></div><p>현재 평가 점수 기준으로 요직은 잠겨 있으며, 아래 가능한 보직 중 선택하거나 인사 재심을 청구할 수 있습니다.</p>${optsHTML}<button data-reassign="appeal"><b>인사 재심을 청구한다</b><small>30% 확률로 철회 · 기각되면 보직 조정 + 군내 평판 −3</small></button></div>` });
+    } else {
+      dutyQueue.push({ key: "reassign", label: "보직 선택", html: `<div id="duty-reassign" class="mn-card mn-dk mn-paper"><div class="dh"><div class="dt"><small>${isUS() ? "Personnel Orders" : "인사명령"} · ${isUS() ? "Billet Assignment" : "점수별 보직 선택"} (평정 ${rm.score}점 · 평판 ${rm.rep}점)</small><b>${isUS() ? "Select your next assignment based on your evaluation score" : "평가 점수에 따라 희망 보직을 고르세요 (요직·일반·한직)"}</b><span>현 보직: ${postLabel(postOf(ra.g))} · ${rankLabel(ra.g)} · 요직 해금 기준: 평정 75+ · 평판 50+</span></div></div><p>${isUS() ? "Merit unlocks key command billets; lower scores restrict options to standard or rear billets." : "근무평정과 군내 평판 점수에 따라 핵심 요직, 일반 보직, 한직 중 선택 가능한 보직이 결정됩니다."}</p>${optsHTML}<button data-reassign="stay"><b>${isUS() ? "Request to stay in current billet" : "현 보직 유임 요청"}</b><small>이동 없음 · 다음 인사명령까지 유지</small></button></div>` });
+    }
+  }
   evCardItems.forEach((ev, idx) => {
     const cleanEvTitle = stripEmoji(ev.title);
     const shortT = cleanEvTitle.length > 14 ? `${cleanEvTitle.slice(0, 14)}…` : cleanEvTitle;
@@ -2765,12 +2841,13 @@ function renderMin() {
   ]), 500);
 }
 /** 관리자 시험 바 (국방부·대선·대통령실 공통) */
-const ADM = { min: [["minok", "장관 명예 퇴임 즉시"], ["minbad", "장관 임기 종료(목표 미달)"], ["topres", "→ 대선 바로 시작"], ["topotus", "→ 대통령 바로 취임"], ["reset0", "↺ 소위부터 다시 시작"]],
-  pres: [["pboost", "능력치 +15"], ["pskip", "프롤로그 건너뛰기"], ["ppri", "경선 승리"], ["pdday", "D-3으로"], ["pwin", "당선 처리"], ["plose", "낙선 처리"], ["topotus", "→ 대통령 취임"], ["reset0", "↺ 소위부터 다시 시작"]],
-  potus: [["uap", "지지율 +15"], ["uapd", "지지율 −15"], ["ubud", "예산 +30조"], ["useats", "여당 의석 뒤집기"], ["ucrisis", "위기 발생"], ["usummit", "정상회담 추가"], ["uskip4", "4분기 건너뛰기"], ["uend", "임기 종료 엔딩"], ["uimp", "탄핵 엔딩"], ["ureset", "대통령 기록 초기화"], ["reset0", "↺ 소위부터 다시 시작"]] };
+const ADM = { min: [["minok", "장관 명예 퇴임 즉시"], ["minbad", "장관 임기 종료(목표 미달)"], ["topres", "→ 대선 바로 시작"], ["topotus", "→ 대통령 바로 취임"], ["reset0", "↺ 소위부터 다시 시작"], ["off", "✕ 관리자 모드 끄기"]],
+  pres: [["pboost", "능력치 +15"], ["pskip", "프롤로그 건너뛰기"], ["ppri", "경선 승리"], ["pdday", "D-3으로"], ["pwin", "당선 처리"], ["plose", "낙선 처리"], ["topotus", "→ 대통령 취임"], ["reset0", "↺ 소위부터 다시 시작"], ["off", "✕ 관리자 모드 끄기"]],
+  potus: [["uap", "지지율 +15"], ["uapd", "지지율 −15"], ["ubud", "예산 +30조"], ["useats", "여당 의석 뒤집기"], ["ucrisis", "위기 발생"], ["usummit", "정상회담 추가"], ["uskip4", "4분기 건너뛰기"], ["uend", "임기 종료 엔딩"], ["uimp", "탄핵 엔딩"], ["ureset", "대통령 기록 초기화"], ["reset0", "↺ 소위부터 다시 시작"], ["off", "✕ 관리자 모드 끄기"]] };
 const admBar = (k) => adminBar(profile.admin, "관리자 시험", isUS() && k === "min" ? ADM.min.filter(([a]) => a !== "topres" && a !== "topotus") : ADM[k]);
 function admRun(a) {
   setTheme(presTheme());
+  if (a === "off") { act({ kind: "adminOff" }); staff.adminPost = null; usPresPreview = false; saveStaff(); refreshMenus(); if (screen === "record") renderRecord(); else renderHQ(); toast("관리자 모드를 껐습니다", 2.5); return; }
   if (a === "reset0") { restartCurrentCareer(true); return; } /* 관리자 유지한 채 소위 1호봉부터 초기화 */
   if (a === "minok" || a === "minbad") { if (!minState()) minStart(cmdr.name); if (!minAdminEnd(a === "minok")) return toast("이미 임기를 마쳤습니다", 2); hqView = "min"; renderMin(); const r = minClick("next"); if (r.retire) { playMinisterAnthem(); playCuts({ title: isUS() ? "Secretary of Defense Farewell" : "국방부장관 이임", place: isUS() ? "Pentagon · End of Term" : "국방부 · 임기 종료", cuts: r.retire, onClose: () => { stopFanfare(); renderMin(); refreshMenus(); } }); } refreshMenus(); return; }
   if (a === "topres" || a === "topotus") { if (isUS()) return toast("미국 모드에서는 한국 대통령 선거에 출마할 수 없습니다 (미 대선 추후 업데이트 예정)", 3.5); if (!minState()) minStart(cmdr.name); if (!minState().retired) { minAdminEnd(true); minClick("next"); }
@@ -2840,7 +2917,7 @@ function restartCurrentCareer(keepAdmin = false) {
 
 function renderUsPres() {
   setAmbienceMood("presidential");
-  const admUs = profile.admin ? `<div class="adm-bar"><b>관리자 시험 (US 대선·백악관)</b><button data-usadm="pri">경선 승리</button><button data-usadm="night">선거일</button><button data-usadm="win">당선(POTUS)</button><button data-usadm="loss">낙선</button><button data-usadm="seats">의석 반전</button><button data-usadm="qtr">분기 스킵</button><button data-usadm="end">임기 종료</button><button data-uspres="reset">초기화</button></div>` : "";
+  const admUs = profile.admin ? `<div class="adm-bar"><b>관리자 시험 (US 대선·백악관)</b><button data-usadm="pri">경선 승리</button><button data-usadm="night">선거일</button><button data-usadm="win">당선(POTUS)</button><button data-usadm="loss">낙선</button><button data-usadm="seats">의석 반전</button><button data-usadm="qtr">분기 스킵</button><button data-usadm="end">임기 종료</button><button data-uspres="reset">초기화</button><button data-adm="off" class="adm-off">✕ 관리자 모드 끄기</button></div>` : "";
   const svk = serviceOf(normBranch(staff.branch));
   const cab = usPotusOn() ? classmateCabinetHTML({ mode: "potus_us", rivals: dutyState().rivals || [], appointed: career.cabinetAppointments?.potus_us || {}, rankLabelFn: (r) => rankLabel(r, svk) }) : "";
   const sigBtn = usIsPotus() ? `<button data-act="opensig" class="hq-tg2">${career.customSign ? "공식 서명 수정" : "공식 서명 그리기"}</button>` : "";
@@ -2854,7 +2931,7 @@ function renderDischarged() {
   const routes = availableRetireRoutes(br, g, isJP() ? "jp" : isUS());
   const curRoute = resolveRetireRoute(dc.routeId, br, g, isJP() ? "jp" : isUS());
   const why = dc.reason ?? (dc.voluntary ? "전역 신청으로 현역 복무를 마쳤습니다." : "이전 복무 기록에 따라 전역했습니다.");
-  const admRow = profile.admin ? `<div class="adm-bar"><b>관리자 시험</b><button data-adm="reset0">↺ 소위부터 다시 시작</button></div>` : "";
+  const admRow = profile.admin ? `<div class="adm-bar"><b>관리자 시험</b><button data-adm="reset0">↺ 소위부터 다시 시작</button><button data-adm="off" class="adm-off">✕ 관리자 모드 끄기</button></div>` : "";
   const canMinOffer = (g >= 9 && (ministerOk(g) || profile.admin)) && !career.minister;
   const triggerMinOffer = () => {
     showMinisterOfferModal({
@@ -2927,7 +3004,7 @@ function renderDischarged() {
 }
 const orgTx = (t) => (isUS() ? t : postName(t));
 function renderHQ() {
-  if (!staff.branch) return renderBranchPick();
+  if (!staff.branch || rebranchOpen) return renderBranchPick();
   if (hqView === "uspres") {
     if (isUS() && usPresState() && (canEnterUsPres() || (profile.admin && usPresPreview))) return renderUsPres();
     hqView = "duty";
@@ -3007,8 +3084,9 @@ function renderHQ() {
     grid += `<div class="hq-band${g % 2 ? "" : " alt"}${g === rk ? " mine" : ""}" style="grid-row:${row(g)};grid-column:1">${insignia(g, 11)}<b>${rankLabel(g, svk)}</b></div>`;
     for (const k of COLS) { const inner = cell(k, g); grid += `<div class="hq-cell ${CK[k]}${size(g)}${g % 2 ? "" : " alt"}"${inner ? ` data-n="${k}${g}"` : ""} style="grid-row:${row(g)};grid-column:${colOf(k)}">${inner}</div>`; }
   }
-  const admBox = adm ? `<div class="hq-adm">관리자 모드 — 조직도의 아무 자리나 누르면 그 자리에서 사령부를 봅니다${staff.adminPost ? ` <button data-take="reset">내 실제 계급으로</button>` : ""}</div>` : `<div class="hq-adm in"><input id="hqAdmin" type="password" maxlength="32" placeholder="관리자 코드" autocomplete="off"><button data-act="hqadmin">적용</button></div>`;
-  const brObj = BR[normBranch(br)] || BR.sea, svObj = SV[svk] || SV.navy;
+  const admBox = adm ? `<div class="hq-adm">관리자 모드 — 조직도의 아무 자리나 누르면 그 자리에서 사령부를 봅니다${staff.adminPost ? ` <button data-take="reset">내 실제 계급으로</button>` : ""} <button data-adm="off" class="adm-off">✕ 관리자 모드 끄기</button></div>` : `<div class="hq-adm in"><input id="hqAdmin" type="password" maxlength="32" placeholder="관리자 코드" autocomplete="off"><button data-act="hqadmin">적용</button></div>`;
+  const brCode = normBranch(br), brObj = BR[brCode] || BR.sea, svObj = SV[svk] || SV.navy;
+  const merit = billetMeritFor(rk);
   const rankSeatStats = [6, 7, 9].map((tg) => {
     const posts = FP.filter((p) => p.g === tg && (p.svc === svk || p.svc === "joint"));
     const filled = posts.filter((p) => rivalAt(tg, p.t) || (rk === tg && p.t === myPost)).length;
@@ -3017,33 +3095,65 @@ function renderHQ() {
     const sat = Math.max(8, Math.round((vac / total) * 100));
     return { tg, label: `${rankLabel(tg, svk)} 정원`, vac, total, sat };
   });
-  const focusedRows = [10, 9, 8, 7, 6].map((tg) => {
-    const ps = FP.filter((p) => p.g === tg && (p.svc === svk || p.svc === "joint"));
-    const myColumnHit = ps.find((p) => p.b === normBranch(br)) || ps[0];
-    const cards = ps.slice(0, 3).map((p) => {
-      const rv = rivalAt(tg, p.t);
-      const isMe = rk === tg && p.t === myPost;
-      const isMyPath = p === myColumnHit || (rk === tg && isMe);
-      const holder = isMe ? `${cmdr.name} (나)` : rv ? rv.nm : (!isUS() && !isJP() && p.t === "해군작전사령관" && rk < 8 ? FLEET_CDR.nm : npc(p.t, String(tg)));
-      return `<div class="v2-org-node${isMe ? " mine" : rv ? " rival" : isMyPath ? " path" : ""}"><b>${postLabel(p.t)}${isMe ? `<span class="v2-tag blue">현직</span>` : rv ? `<span class="v2-tag gold">동기</span>` : ""}</b><small>${holder}</small></div>`;
-    });
-    if (!cards.length && tg === 10) {
-      cards.push(`<div class="v2-org-node path" style="border-style:dashed"><b>${SO.top}</b><small>${rk === 10 ? `${cmdr.name} (나)` : isUS() ? "5-Star 공석" : isJP() ? "정원 공석" : "특별진급 공석"}</small></div>`);
+  const focusedRows = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((tg) => {
+    const entries = [], seen = new Set();
+    const pushEntry = (title, roleTag = "", bCode = brCode) => {
+      if (!title || seen.has(title)) return;
+      seen.add(title);
+      entries.push({ title, roleTag, bCode });
+    };
+    if (tg === 10) {
+      pushEntry(brObj.t[10] || SO.top, "원수 추대");
+    } else if (tg >= 6) {
+      const myTrack = flagPostsForTrack(tg, brCode, svk).filter((p) => !p.b || p.b === brCode || p.svc === "joint" || p.t === brObj.t[tg] || (tg === rk && p.t === myPost));
+      const baseFlag = myTrack.length ? myTrack : flagPostsForTrack(tg, brCode, svk).slice(0, 3);
+      if (tg === rk && myPost) pushEntry(myPost, "", brCode);
+      for (const p of baseFlag.slice(0, 4)) pushEntry(p.t, p.svc === "joint" ? "합동" : "", p.b || brCode);
+    } else {
+      if (tg === rk && myPost) pushEntry(myPost, "", brCode);
+      pushEntry(brObj.t[tg], "기본 경로", brCode);
+      for (const t of altPostsFor(brCode, tg)) pushEntry(t, "선택 보직", brCode);
+      if (tg >= 3 && brObj.svc !== "joint") {
+        for (const jk of ["acq", "pol"]) {
+          if (BR[jk]?.t[tg]) pushEntry(BR[jk].t[tg], `${postLabel(BR[jk].n)} 전과`, jk);
+        }
+      }
     }
-    return `<div class="v2-org-tier"><span class="v2-tier-lbl">${insignia(tg, 12)} ${rankLabel(tg, svk)}</span><div class="v2-tier-nodes">${cards.join("")}</div></div>`;
+    const hardEx = hardPostsFor(svk, tg).find(Boolean);
+    if (hardEx && tg < 9) pushEntry(hardEx, "한직 순환", brCode);
+    const cards = entries.slice(0, 5).map(({ title, roleTag }) => {
+      const rv = rivalAt(tg, title);
+      const isMe = rk === tg && title === myPost;
+      const info = billetTierInfo(title);
+      const isMain = title === brObj.t[tg];
+      const unlocked = isBilletUnlocked(title, merit);
+      const subText = isMe
+        ? `${cmdr.name} (나 · ${postLabel(brObj.n)})`
+        : rv ? `동기 ${rv.nm} (${rv.style || "현역"})`
+        : roleTag ? `${roleTag} · ${info.req}` : info.req;
+      return `<div class="v2-org-node${isMe ? " mine" : rv ? " rival" : (tg >= rk && isMain && info.tier !== "back") ? " path" : info.tier === "back" ? " hard" : ""}"><b><span>${postLabel(title)}</span><span class="v2-org-badges">${isMe ? `<span class="v2-tag blue">현직</span>` : rv ? `<span class="v2-tag gold">동기</span>` : ""}<span class="v2-tier-pill ${info.cls}">${info.label}</span></span></b><small>${subText}${tg >= rk && !unlocked && !isMe ? " · 현재 점수 잠김" : ""}</small></div>`;
+    });
+    return `<div class="v2-org-tier${tg === rk ? " cur" : ""}"><span class="v2-tier-lbl">${insignia(tg, 12)} ${rankLabel(tg, svk)}</span><div class="v2-tier-nodes">${cards.join("")}</div></div>`;
   }).join("");
-  const myStageNode = rk < 6
-    ? `<div class="v2-org-tier"><span class="v2-tier-lbl">${insignia(rk, 12)} ${rankLabel(rk, svk)}</span><div class="v2-tier-nodes"><div class="v2-org-node mine"><b>${postLabel(myPost)}<span class="v2-tag blue">내 현 위치</span></b><small>${cmdr.name} · ${postLabel(brObj.n)}</small></div><div class="v2-org-node"><b>참모 보좌 계통</b><small>${STAFF_ROLES.map((s) => `${of(s.k)?.rk || ""} ${of(s.k)?.nm || "공석"}`).slice(0, 2).join(" · ")}</small></div></div></div>`
-    : "";
-  const orgTabs = `<div class="v2-org-tabs"><button type="button" class="subtab${v2OrgTab === "path" ? " on" : ""}" data-v2org="path">승진 경로 · TO 현황</button><button type="button" class="subtab${v2OrgTab === "all" ? " on" : ""}" data-v2org="all">전체 사령부 (7계통)</button></div>`;
+  const orgTabs = `<div class="v2-org-tabs"><button type="button" class="subtab${v2OrgTab === "path" ? " on" : ""}" data-v2org="path">내 보직 · 승진 경로</button><button type="button" class="subtab${v2OrgTab === "all" ? " on" : ""}" data-v2org="all">전체 사령부 (7계통)</button></div>`;
   const topCivTitle = isUS() ? "미 국방장관 (SecDef)" : isJP() ? "방위대신" : "국방부장관";
   const topCivNote = isUS() ? "대장(★★★★) 경력 후 임명" : isJP() ? "자위대 편 향후 업데이트 예정" : "대장(★★★★) 경력 후 임명";
   const focusedOrgHTML = `<div class="v2-org-wrap">
     <div class="v2-org-tree glass-focus">
-      <div class="v2-org-tier"><span class="v2-tier-lbl">${isUS() ? "펜타곤" : isJP() ? "방위성" : "통수·국방"}</span><div class="v2-tier-nodes"><div class="v2-org-node path" style="border-style:dashed"><b>${topCivTitle}<span class="v2-tag gold">${isJP() ? "문민" : "전역 후"}</span></b><small>${career.minister ? `${cmdr.name} 재임 중` : topCivNote}</small></div></div></div>
-      ${focusedRows}${myStageNode}
+      <div class="v2-org-legend"><span><b>${postLabel(brObj.n)}</b> 승진 경로</span><span class="v2-tier-pill tier-key">요직 · 평정 75+ (평판 50+)</span><span class="v2-tier-pill tier-std">일반 · 평정 58+</span><span class="v2-tier-pill tier-back">한직 · 상시 배정 가능</span></div>
+      <div class="v2-org-tier"><span class="v2-tier-lbl">${isUS() ? "펜타곤" : isJP() ? "방위성" : "통수·국방"}</span><div class="v2-tier-nodes"><div class="v2-org-node path" style="border-style:dashed"><b><span>${topCivTitle}</span><span class="v2-tag gold">${isJP() ? "문민" : "전역 후"}</span></b><small>${career.minister ? `${cmdr.name} 재임 중` : topCivNote}</small></div></div></div>
+      ${focusedRows}
     </div>
     <aside class="v2-org-side">
+      <div class="v2-viz-card">
+        <div class="v2-card-h"><b>현재 보직 자격 (점수 기준)</b><span>${rankLabel(rk, svk)}</span></div>
+        <div class="v2-merit-side">
+          <div><span>근무평정 / 군내 평판</span><b>${merit.score}점 · ${merit.rep}점</b></div>
+          <div><span>요직 (75+ · 평판 50+)</span><b class="${merit.keyUnlocked ? "ok" : "warn"}">${merit.keyUnlocked ? "선택 가능" : "잠김"}</b></div>
+          <div><span>일반 보직 (58+)</span><b class="${merit.stdUnlocked ? "ok" : "warn"}">${merit.stdUnlocked ? "선택 가능" : "잠김"}</b></div>
+          <div><span>한직 (기본/미달 시)</span><b>상시 배정</b></div>
+        </div>
+      </div>
       <div class="v2-viz-card">
         <div class="v2-card-h"><b>장성 정원(TO) 포화도</b><span>실시간 공석</span></div>
         <div class="v2-to-list">${rankSeatStats.map((s) => `<div><div class="v2-g-lbl"><span>${s.label}</span><small style="color:${s.vac ? "#34D399" : "#FBBF24"}">${s.vac ? `${s.vac}석 공석` : "포화"}</small></div><div class="v2-to-trk"><div style="width:${s.sat}%;background:${s.vac ? "#34D399" : "#F59E0B"}"></div></div></div>`).join("")}</div>
@@ -3055,7 +3165,7 @@ function renderHQ() {
     </aside>
   </div>`;
   $("#hqP").innerHTML = `<div class="v2-org-head">
-      <div><b>${svObj.n} 지휘 계통 · ${postLabel(myPost)}</b><small>보너스 ${brObj.bonus}${myGrade() === 0 || adm ? ` · <button type="button" class="hq-tg2" data-rebranch="1">군종·병과 변경</button>` : ""}</small></div>
+      <div><b>${svObj.n} 지휘 계통 · ${postLabel(brObj.n)} · ${postLabel(myPost)}</b><small>내 보직 기준 승진 경로 · 보너스 ${brObj.bonus}${myGrade() === 0 || adm ? ` · <button type="button" class="hq-tg2" data-rebranch="1">군종·병과 변경</button>` : ""}</small></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${orgTabs}<button type="button" class="hq-tg2" data-hqv="duty">‹ 집무실 복귀</button>${career.minister ? `<button type="button" class="hq-tg2" data-hqv="min">국방부 ›</button>` : ""}</div>
     </div>`
     + (v2OrgTab === "all" ? `${admBox}<div class="hq-grid">${grid}</div><div class="hq-legend"><span class="l cm">지휘</span><span class="l sf">참모</span><span class="l jt">${nt("국방부·합참 계선")}</span><span class="l" style="border-color:#72ace8;color:#b8ddff">${isUS() ? "Classmate (동기)" : "임관 동기"}</span></div>` : focusedOrgHTML);
@@ -3200,6 +3310,7 @@ document.addEventListener("click", (e) => {
 });
 function openTitleHub(enlist = false, nation = natKey()) {
   initAudio(); bgm("menu"); hideAll(); screen = "title"; G.state = "menu"; setTab("title");
+  rebranchOpen = false;
   thEnlist = enlist;
   thNation = nation;
   thName = "";
@@ -3286,7 +3397,7 @@ $("#titleHub")?.addEventListener("click", async (e) => {
 });
 
 function openHQ(view = null) {
-  initAudio(); hideAll(); screen = "hq"; G.state = "menu";
+  initAudio(); hideAll(); screen = "hq"; G.state = "menu"; rebranchOpen = false;
   if (view) usPresPreview = false;
   if (view === "org") hqView = "org";
   else if (view === "min") hqView = "min";
@@ -3415,6 +3526,7 @@ $("#recordP").addEventListener("click", (e) => {
   if (e.target.closest('[data-act="pvmincert"]') && profile.admin) { ministerOrder(true); return; }
   if (e.target.closest('[data-act="pvvo"]') && profile.admin) { initAudio(); const num = +($("#pvVo")?.value || 1); playVO(num); toast(`🎙️ 음성 #${String(num).padStart(2, "0")} 재생 중`, 2.5); return; }
   if (e.target.closest('[data-act="pvstopvo"]') && profile.admin) { stopVO(); toast("음성 재생을 정지했습니다", 1.8); return; }
+  if (e.target.closest('[data-act="adminoff"]')) { sfx.click(); admRun("off"); return; }
   if (e.target.closest('[data-act="miadmin"]')) { if (act({ kind: "admin", code: $("#miAdmin").value })) { sfx.coin(); toast("관리자 모드 활성화"); renderRecord(); } }
 });
 
@@ -3447,10 +3559,10 @@ function launchSpecialHearing(preview = false) {
 $("#shipLine").addEventListener("click", (e) => { const b = e.target.closest("[data-flag]"); if (!b) return; sfx.click(); career.ship = b.dataset.flag; saveCareer(); refreshMenus(); showcase(flagshipId()); });
 $("#promoM").addEventListener("click", (e) => {
   if (e.target.closest('[data-act="opensig"]')) { sfx.click(); promptCustomSignature(); return; }
-  const fp = e.target.closest("[data-fpost]"); if (fp) { const p = pmPostOpts.find((x) => x.t === fp.dataset.fpost && x.g === pmPostG); if (!p) return; pmPostSel = p.t; $("#pmPostT").textContent = postLabel(p.t); if (!pmPreview) { career.post = { g: p.g, t: p.t }; setBranch(p.b); const last = career.log[career.log.length - 1]; if (last && last.g === p.g) { last.t = p.t; last.b = (curBranches()[p.b] || BRANCHES[p.b]).n; } saveCareer(); refreshMenus(); } sfx.click(); renderPostPick(pmPostG); return; }
+  const fp = e.target.closest("[data-fpost]"); if (fp) { if (fp.disabled) return; const p = pmPostOpts.find((x) => x.t === fp.dataset.fpost && x.g === pmPostG); if (!p) return; pmPostSel = p.t; $("#pmPostT").textContent = postLabel(p.t); if (!pmPreview) { career.post = { g: p.g, t: p.t }; setBranch(p.b); const last = career.log[career.log.length - 1]; if (last && last.g === p.g) { last.t = p.t; last.b = (curBranches()[p.b] || BRANCHES[p.b]).n; } saveCareer(); refreshMenus(); } sfx.click(); renderPostPick(pmPostG); return; }
   const go = e.target.closest("[data-pmgo]"); if (go) { pmGo(+go.dataset.pmgo); return; }
-  const psa = e.target.closest('[data-post^="alt:"]'); if (psa) { const t = psa.dataset.post.slice(4); pmPostSel = psa.dataset.post; if (pmPreview) { $("#pmPostT").textContent = postLabel(t); sfx.click(); } else { const g = myGrade(); career.post = { g, t }; const last = career.log[career.log.length - 1]; if (last && last.g === g) last.t = t; saveCareer(); $("#pmPostT").textContent = postLabel(postOf(g)); refreshMenus(); sfx.click(); } renderPostPick(pmPostG); return; }
-  const ps = e.target.closest("[data-post]"); if (ps) { const k = ps.dataset.post, BR = curBranches(); if (!BR[k]) return; pmPostSel = k; if (pmPreview) { $("#pmPostT").textContent = postLabel(BR[k].t[pmPostG]); sfx.click(); } else { career.post = null; setBranch(k); const g = myGrade(), last = career.log[career.log.length - 1]; if (last && last.g === g) { last.t = postOf(g); last.b = BR[normBranch(staff.branch)].n; } saveCareer(); $("#pmPostT").textContent = postLabel(postOf(g)); refreshMenus(); sfx.click(); } renderPostPick(pmPostG); return; }
+  const psa = e.target.closest('[data-post^="alt:"]'); if (psa) { if (psa.disabled) return; const t = psa.dataset.post.slice(4); pmPostSel = psa.dataset.post; if (pmPreview) { $("#pmPostT").textContent = postLabel(t); sfx.click(); } else { const g = myGrade(); career.post = { g, t }; const last = career.log[career.log.length - 1]; if (last && last.g === g) last.t = t; saveCareer(); $("#pmPostT").textContent = postLabel(postOf(g)); refreshMenus(); sfx.click(); } renderPostPick(pmPostG); return; }
+  const ps = e.target.closest("[data-post]"); if (ps) { if (ps.disabled) return; const k = ps.dataset.post, BR = curBranches(); if (!BR[k]) return; pmPostSel = k; if (pmPreview) { $("#pmPostT").textContent = postLabel(BR[k].t[pmPostG]); sfx.click(); } else { career.post = null; setBranch(k); const g = myGrade(), last = career.log[career.log.length - 1]; if (last && last.g === g) { last.t = postOf(g); last.b = BR[normBranch(staff.branch)].n; } saveCareer(); $("#pmPostT").textContent = postLabel(postOf(g)); refreshMenus(); sfx.click(); } renderPostPick(pmPostG); return; }
   if (e.target.closest("#promoOk")) {
     sfx.click(); stopFanfare(); stopVO();
     if (!isUS() && pmCertKind === "comm" && career.heritageParent) playVO(37);
@@ -3459,6 +3571,7 @@ $("#promoM").addEventListener("click", (e) => {
 });
 $("#hqP").addEventListener("keydown", (e) => { if (e.target.id === "hqAdmin" && e.key === "Enter") $('[data-act="hqadmin"]')?.click(); });
 addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && screen === "hq" && rebranchOpen) { e.preventDefault(); rebranchOpen = false; svcDraft = null; renderHQ(); return; }
   if (e.key !== "Enter" || e.repeat || screen !== "hq") return;
   const tag = e.target?.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A") return;
@@ -3483,7 +3596,7 @@ $("#hqP").addEventListener("click", (e) => {
   const uth = e.target.closest("[data-usth]"); if (uth) { sfx.click(); usPresClick(`th:${uth.dataset.usth}`); renderUsPres(); return; }
   if (e.target.closest("[data-ussummit]")) { const si = usSummitInfo(); if (si) openSummitGame({ ...si, onDone: (r) => { (r.level >= 2 ? sfxChime : sfxFail)(); if (r.level === 3) grantAch("ach_summit_full"); const rr = usSummitResult(r.level); if (rr.toast) toast(rr.toast, 3); renderUsPres(); refreshMenus(); } }); return; }
   const uad = e.target.closest("[data-usadm]"); if (uad && profile.admin) { sfx.click(); const r = usPresAdmin(uad.dataset.usadm); if (uad.dataset.usadm === "win") playVO(63); if (r.inaugurated) { initAudio(); playPotusAnthem(); playVO(64, { delayMs: 260 }); checkCareerAchievements(); } if (r.toast) toast(r.toast, 4); if (r.cuts) { renderUsPres(); refreshMenus(); playCuts({ title: r.cutTitle || "U.S. Presidential Election", place: r.cutPlace || "Washington, D.C.", cuts: r.cuts, onClose: () => { stopFanfare(); renderUsPres(); refreshMenus(); } }); return; } renderUsPres(); refreshMenus(); return; }
-  const hv = e.target.closest("[data-hqv]"); if (hv) { sfx.click(); hqView = hv.dataset.hqv; if (hqView !== "uspres") usPresPreview = false; setTab(hqView === "org" ? "org" : "hq"); renderHQ(); return; }
+  const hv = e.target.closest("[data-hqv]"); if (hv) { sfx.click(); rebranchOpen = false; svcDraft = null; hqView = hv.dataset.hqv; if (hqView !== "uspres") usPresPreview = false; setTab(hqView === "org" ? "org" : "hq"); renderHQ(); return; }
   const mn = e.target.closest("[data-min]"); if (mn) { if (mn.disabled) return; sfx.click();
     const doc = mn.dataset.min.startsWith("dk:") && mn.closest(".mn-paper"); if (doc && !doc.classList.contains("stamped")) { doc.classList.add("stamped"); mn.classList.add("pick"); const me = doc.querySelector(".kj .me");
       /* 결재: 서명이 있으면 도장 대신 내가 쓴 획을 빠르게 재생하고, 없으면 기존 도장 연출 */
@@ -3498,7 +3611,7 @@ $("#hqP").addEventListener("click", (e) => {
     if (r.direct) { minDirect = true; startOpMap(!!r.directAir); return; }
     if (r.direct3d) { launchDirect3d(r.direct3d.domain, false); return; }
     if (r.redraw) renderMin(); return; }
-  const svb = e.target.closest("[data-svc]"); if (svb) { sfx.click(); svcDraft = svb.dataset.svc; setService(svcDraft); showcase(flagshipId()); renderBranchPick(); return; }
+  const svb = e.target.closest("[data-svc]"); if (svb) { sfx.click(); svcDraft = svb.dataset.svc; if (!staff.branch) setService(svcDraft); renderBranchPick(); return; }
   const uniBtn = e.target.closest("[data-uni-rank]");
   if (uniBtn) {
     sfx.click();
@@ -3872,7 +3985,8 @@ $("#hqP").addEventListener("click", (e) => {
   const tk = e.target.closest("[data-take]");
   if (tk && !profile.admin && tk.dataset.take !== "reset") { const [, g, t] = tk.dataset.take.split(":"); sfx.click(); toast(+g > myGrade() ? `${t} — ${rankLabel(+g)} 보직입니다. 그 계급으로 진급할 때 인사명령의 보직 선택에서 고를 수 있습니다` : `${t} — 상부에서 임명하는 보직입니다`, 4); return; }
   if (tk && profile.admin) { sfx.click(); if (tk.dataset.take === "reset") staff.adminPost = null; else { const [k, g, t] = tk.dataset.take.split(":"), fp = curFlagPosts().find((p) => p.t === t && p.g === +g); staff.adminPost = { b: fp ? fp.b : BRANCHES[k] ? k : staff.branch, g: +g, t: fp ? t : null }; } saveStaff(); renderHQ(); return; }
-  const br = e.target.closest("[data-branch]"); if (br) { sfx.click(); const had = career.seen != null; if (!had) { hqView = "duty"; career.originBranch = br.dataset.branch; } setBranch(br.dataset.branch); svcDraft = null; showcase(flagshipId()); if (had) logPromotion({ g: myGrade(), t: careerTitle(myGrade()), b: BRANCHES[br.dataset.branch].n, why: "보직 변경" }); else careerInit(myGrade(), careerTitle(myGrade()), BRANCHES[br.dataset.branch].n); refreshMenus(); renderHQ(); toast(`${BRANCHES[br.dataset.branch].n} 보직 — ${careerTitle(myGrade())}`); return; } if (e.target.closest("[data-rebranch]")) { sfx.click(); staff.branch = null; hqView = "duty"; usPresPreview = false; renderHQ(); return; } const r = e.target.closest("[data-role]"); if (r) { sfx.click(); hqRole = r.dataset.role; renderHQ(); return; } const a = e.target.closest("[data-appoint]"); if (a) { sfx.click(); appoint(hqRole, a.dataset.appoint); renderHQ(); toast(`${STAFF_ROLES.find((x) => x.k === hqRole).n} 임명 — ${officer(a.dataset.appoint).rk} ${officer(a.dataset.appoint).nm}`); } });
+  if (e.target.closest("[data-rebranch-close]")) { sfx.click(); rebranchOpen = false; svcDraft = null; renderHQ(); return; }
+  const br = e.target.closest("[data-branch]"); if (br) { sfx.click(); rebranchOpen = false; const had = career.seen != null; if (!had) { hqView = "duty"; career.originBranch = br.dataset.branch; } const chosenSvc = svcDraft || (curBranches()[br.dataset.branch]?.svc !== "joint" ? curBranches()[br.dataset.branch]?.svc : serviceOf()); if (chosenSvc) setService(chosenSvc); setBranch(br.dataset.branch); career.post = null; svcDraft = null; showcase(flagshipId()); if (had) logPromotion({ g: myGrade(), t: careerTitle(myGrade()), b: BRANCHES[br.dataset.branch].n, why: "보직 변경" }); else careerInit(myGrade(), careerTitle(myGrade()), BRANCHES[br.dataset.branch].n); hqView = "duty"; setTab("hq"); refreshMenus(); renderHQ(); toast(`${BRANCHES[br.dataset.branch].n} 보직 — ${careerTitle(myGrade())}`); return; } if (e.target.closest("[data-rebranch]")) { sfx.click(); rebranchOpen = true; svcDraft = serviceOf(staff.branch); usPresPreview = false; renderHQ(); return; } const r = e.target.closest("[data-role]"); if (r) { sfx.click(); hqRole = r.dataset.role; renderHQ(); return; } const a = e.target.closest("[data-appoint]"); if (a) { sfx.click(); appoint(hqRole, a.dataset.appoint); renderHQ(); toast(`${STAFF_ROLES.find((x) => x.k === hqRole).n} 임명 — ${officer(a.dataset.appoint).rk} ${officer(a.dataset.appoint).nm}`); } });
 $("#tabPort")?.addEventListener("click", () => { sfx.click(); openMenu(); });
 function openRecord() { initAudio(); bgm((career.minister || (!isUS() && isPotus()) || usIsPotus()) ? "state" : "menu"); hideAll(); screen = "record"; G.state = "menu"; setTab("record"); $("#topbar").style.display = "flex"; renderRecord(); $("#recordP").style.display = "block"; showcase(flagshipId()); }
 $("#tabRecord").addEventListener("click", () => { sfx.click(); if (recTab === "global") recTab = "log"; openRecord(); });
@@ -4659,32 +4773,33 @@ function maybeReassign(d) {
   if (!d || career.minister || career.discharged || g < 1 || g > 8 || d.warroom || d.reassign) return;
   if (d.postG !== g) { d.postG = g; d.postSince = d.week; saveDuty(d); return; }
   const weeksIn = d.week - (d.postSince ?? d.week), e = evalOf(g);
-  /* 인사 실적: 평정 평균·군내 평판·감사 지적으로 판단 */
   const poor = (e.n >= 3 && e.avg < 60) || (d.rep ?? 55) < 35 || (d.auditByGrade?.[g] || 0) >= 2;
-  const good = !poor && e.n >= 2 && e.avg >= 80 && (d.rep ?? 55) >= 55;
   const br = normBranch(staff.branch), sv = serviceOf(br), cur = postOf(g);
-  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   if (poor) {
-    /* 성과가 나쁘면: 한직 발령 내정 (선택권 없음 — 수용 또는 재심 청구) */
     if (weeksIn < 12 || Math.random() > 0.15) return;
-    const pool = hardPostsFor(sv, g).filter((t) => t !== cur);
-    if (!pool.length) return;
-    d.reassign = { g, kind: "back", opts: [shuffle([...pool])[0]], week: d.week, why: e.n >= 3 && e.avg < 60 ? `근무평정 평균 ${e.avg}점` : (d.rep ?? 55) < 35 ? `군내 평판 ${d.rep}` : "감사 지적 누적" };
-  } else if (good) {
-    /* 성과가 좋으면: 희망 보직을 고를 수 있는 이동 내정 */
-    if (weeksIn < 26 || Math.random() > 0.12) return;
-    let pool;
-    if (g >= 6) {
-      const occupied = new Set((d.rivals || []).filter((r) => r.g === g && !r.retired).map((r) => r.post));
-      pool = flagPostsForTrack(g, br, sv).map((p) => p.t).filter((t) => !occupied.has(t));
-    } else {
-      pool = [careerTitle(g, br), ...altPostsFor(br, g)];
-      if (g >= 3) for (const k of ["pol", "acq"]) pool.push(...altPostsFor(k, g).slice(0, 1));
-    }
-    pool = shuffle([...new Set(pool)].filter((t) => t && t !== cur));
-    if (!pool.length) return;
-    d.reassign = { g, kind: "good", opts: pool.slice(0, 3), week: d.week };
-  } else return;
+  } else {
+    if (weeksIn < 20 || Math.random() > 0.14) return;
+  }
+  const occupied = new Set((d.rivals || []).filter((r) => r.g === g && !r.retired).map((r) => r.post));
+  let candidates;
+  if (g >= 6) {
+    candidates = flagPostsForTrack(g, br, sv).map((p) => p.t).filter((t) => !occupied.has(t));
+  } else {
+    candidates = [careerTitle(g, br), ...altPostsFor(br, g)];
+    if (g >= 3) for (const k of ["pol", "acq"]) candidates.push(...altPostsFor(k, g).slice(0, 1));
+  }
+  candidates = [...new Set(candidates)].filter((t) => t && t !== cur);
+  const hardPool = hardPostsFor(sv, g).filter((t) => t && t !== cur);
+  const pickByTier = (tier) => candidates.find((t) => postTier(t) === tier);
+  const opts = [...new Set([pickByTier("key"), pickByTier("std"), candidates.find((t) => postTier(t) !== "back"), hardPool[0]].filter(Boolean))].slice(0, 3);
+  if (!opts.length) return;
+  d.reassign = {
+    g,
+    kind: poor ? "back" : "choice",
+    opts,
+    week: d.week,
+    why: poor ? (e.n >= 3 && e.avg < 60 ? `근무평정 평균 ${e.avg}점` : (d.rep ?? 55) < 35 ? `군내 평판 ${d.rep}` : "감사 지적 누적") : undefined,
+  };
   dutyFocusKey = "reassign";
   saveDuty(d);
 }
