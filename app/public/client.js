@@ -1543,6 +1543,7 @@ function ministerOrder(preview = false) {
 
 /** 🎖️ 소위 임관식 (2nd Lieutenant / Ensign Commissioning Ceremony & Oath of Office) */
 function commissionOrder(preview = false) {
+  document.querySelector("#tourLayer")?.remove();
   const br = normBranch(staff.branch), svk = serviceOf(br), SV = curServices(), BR = curBranches();
   const svNm = (SV[svk] || SV.army).n, brNm = postLabel((BR[br] || BR.inf).n);
   const firstPost = postLabel((BR[br] || BR.inf).t?.[0] || careerTitle(0));
@@ -2681,12 +2682,16 @@ function renderDutyDesk() {
     </div>`;
   window.__v2DrawerCtx = { g, br, svk, sv, d, serviceTerms, review, reviewCard, minBtn, bossCard, rivalsHTML, tierAuthHTMLStr: tierAuthHTML(g), lastResult: d.last || "", rl, date };
   setAmbienceMood(d.tension >= 70 || d.warroom ? "defcon" : "office");
-  setTimeout(() => startTour("desk", [
-    { sel: "#hqP .mn-paper .dh", title: "이번 안건 결재 서류", text: "제목과 상황을 읽고 아래 선택지 중 하나로 결재합니다." },
-    { sel: "#hqP .mn-paper button", title: "선택지 고르기", text: "선택지마다 근무평정·부대 사기·긴장도에 주는 효과가 다릅니다. 결과는 결재 직후 확인됩니다." },
-    { sel: "#hqP .v2-gauges", title: "지휘 상태", text: "사기, 평판, 긴장도가 진급심사에 쓰입니다. 긴장도가 높으면 비상사태가 생길 수 있습니다." },
-    { sel: "#hqP .mn-next", title: "다음 안건으로", text: "서류를 모두 처리하면 이 버튼으로 다음 복무 주차를 시작합니다. Enter 단축키도 쓸 수 있습니다." },
-  ]), 400);
+  setTimeout(() => {
+    const m = document.querySelector("#promoM");
+    if (m && (m.style.display !== "none" || getComputedStyle(m).display !== "none")) return;
+    startTour("desk", [
+      { sel: "#hqP .mn-paper .dh", title: "이번 안건 결재 서류", text: "제목과 상황을 읽고 아래 선택지 중 하나로 결재합니다." },
+      { sel: "#hqP .mn-paper button", title: "선택지 고르기", text: "선택지마다 근무평정·부대 사기·긴장도에 주는 효과가 다릅니다. 결과는 결재 직후 확인됩니다." },
+      { sel: "#hqP .v2-gauges", title: "지휘 상태", text: "사기, 평판, 긴장도가 진급심사에 쓰입니다. 긴장도가 높으면 비상사태가 생길 수 있습니다." },
+      { sel: "#hqP .mn-next", title: "다음 안건으로", text: "서류를 모두 처리하면 이 버튼으로 다음 복무 주차를 시작합니다. Enter 단축키도 쓸 수 있습니다." },
+    ]);
+  }, 400);
   openPromotionBoard(g, br, svk, true);
 }
 
@@ -3287,7 +3292,7 @@ function openHQ(view = null) {
   if (career.justCommissioned && staff.branch) {
     career.justCommissioned = false;
     saveCareer();
-    setTimeout(() => commissionOrder(false), 180);
+    commissionOrder(false);
   }
 }
 $("#tabHQ").addEventListener("click", () => { sfx.click(); openHQ("duty"); });
@@ -4503,6 +4508,7 @@ function takeOver() { setAutoSpeed(1); G.auto = false; document.body.classList.r
 function setPause(on) {
   if (on) jetSound(0);
   if (G.state !== "playing" && G.state !== "ending") return; paused = on; $("#pause").style.display = on ? "grid" : "none"; $("#pause").classList.remove("menuset"); $("#pause h1").textContent = "일시정지"; $("#resumeBtn").textContent = "계속 (P)";
+  const kd = $("#pause .v2-set-keys"); if (kd) kd.open = true;
   if (on && document.pointerLockElement) document.exitPointerLock();
 }
 function forfeit(dest) {
@@ -4632,7 +4638,7 @@ window.addEventListener("keyup", (e) => { if (e.code === "AltLeft" || e.code ===
 window.addEventListener("blur", () => { keys.clear(); altMod = false; if (typeof md !== "undefined") md.lookHeld = false; });
 $("#pauseBtn").addEventListener("click", (e) => { e.stopPropagation(); setPause(true); });
 $("#resumeBtn").addEventListener("click", () => { const o = $("#pause"); if (o.classList.contains("menuset")) { o.style.display = "none"; o.classList.remove("menuset"); } else setPause(false); });
-function openSettings() { if (G.state === "playing" || G.state === "ending") { setPause(true); return; } const o = $("#pause"); o.classList.add("menuset"); o.querySelector("h1").textContent = "설정"; $("#resumeBtn").textContent = "닫기"; o.style.display = "grid"; }
+function openSettings() { if (G.state === "playing" || G.state === "ending") { setPause(true); return; } const o = $("#pause"); o.classList.add("menuset"); o.querySelector("h1").textContent = "설정"; $("#resumeBtn").textContent = "닫기"; const kd = o.querySelector(".v2-set-keys"); if (kd) kd.open = false; o.style.display = "grid"; }
 /** 순환 보직 인사명령 (2026-11-25): 같은 계급에서 26주 이상 근무하면 가끔 다른 보직 이동이 내정된다. */
 /* 근속 경험치: 계급에 머문 기간만큼 경험치가 쌓인다. 최소 복무기간을 채운 뒤에는
    경험치가 진급의 걸림돌이 되지 않도록 다음 계급 요구치까지 보정한다 (평정·심사는 그대로). */

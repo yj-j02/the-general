@@ -1390,40 +1390,43 @@ html, body { -webkit-tap-highlight-color:transparent; overscroll-behavior-y:cont
             <div class="pset-act"><button id="pwaInstall" class="go alt" type="button" hidden>홈 화면에 앱으로 설치</button></div>
           </div>
         </div>
-        <div class="pkeys" aria-label="조작키 요약">
-          <div class="pk-grp">
-            <h3>함선 · 공통</h3>
-            <div class="pk-row"><kbd>우클릭</kbd><span>이동 · Shift 경유지</span></div>
-            <div class="pk-row"><kbd>0 · 1~3</kbd><span>정지 · 속력 단계</span></div>
-            <div class="pk-row"><kbd>더블클릭</kbd><span>조준 · 적함 고정</span></div>
-            <div class="pk-row"><kbd>Space / Q</kbd><span>주무장 발사 / 무기 전환</span></div>
-            <div class="pk-row"><kbd>R / Z</kbd><span>응급 수리 / 자동 공격</span></div>
-            <div class="pk-row"><kbd>M / C / Tab</kbd><span>지도 / 기함 / 시점 전환</span></div>
-            <div class="pk-row"><kbd>J / H / U</kbd><span>자동전투 / 도움말 / HUD</span></div>
+        <details class="v2-set-keys">
+          <summary>3D 전투 조작키 가이드 (참고용)</summary>
+          <div class="pkeys" aria-label="조작키 요약">
+            <div class="pk-grp">
+              <h3>함선 · 공통</h3>
+              <div class="pk-row"><kbd>우클릭</kbd><span>이동 · Shift 경유지</span></div>
+              <div class="pk-row"><kbd>0 · 1~3</kbd><span>정지 · 속력 단계</span></div>
+              <div class="pk-row"><kbd>더블클릭</kbd><span>조준 · 적함 고정</span></div>
+              <div class="pk-row"><kbd>Space / Q</kbd><span>주무장 발사 / 무기 전환</span></div>
+              <div class="pk-row"><kbd>R / Z</kbd><span>응급 수리 / 자동 공격</span></div>
+              <div class="pk-row"><kbd>M / C / Tab</kbd><span>지도 / 기함 / 시점 전환</span></div>
+              <div class="pk-row"><kbd>J / H / U</kbd><span>자동전투 / 도움말 / HUD</span></div>
+            </div>
+            <div class="pk-grp">
+              <h3>함선 · 항공</h3>
+              <div class="pk-row"><kbd>A·D / W·S</kbd><span>포 사선 · 사거리 보정</span></div>
+              <div class="pk-row"><kbd>F / N / I</kbd><span>전투기 출격 / 임무 / 조종</span></div>
+              <div class="pk-row"><kbd>G / E</kbd><span>대공 사격 / 진형·재밍</span></div>
+              <div class="pk-row"><kbd>B / V</kbd><span>적함 나포 / 상륙·갑판</span></div>
+              <div class="pk-row"><kbd>`</kbd><span>지휘통제실 합동지원</span></div>
+              <div class="pk-row"><kbd>O / Y</kbd><span>레이더 통제 / 정찰 헬기</span></div>
+              <div class="pk-row"><kbd>T</kbd><span>미사일 추적 카메라</span></div>
+            </div>
+            <div class="pk-grp">
+              <h3>전투기 조종</h3>
+              <div class="pk-row"><kbd>W·S / 마우스</kbd><span>기수 위·아래 / 방향</span></div>
+              <div class="pk-row"><kbd>마우스 휠</kbd><span>출력(속력) 조정</span></div>
+              <div class="pk-row"><kbd>A·D / Q·E</kbd><span>롤 / 러더</span></div>
+              <div class="pk-row"><kbd>좌클릭</kbd><span>기관포</span></div>
+              <div class="pk-row"><kbd>Space / 뒤로</kbd><span>대함 / 공대공(마우스 뒤로가기 버튼, B도 가능)</span></div>
+              <div class="pk-row"><kbd>T / X</kbd><span>표적 전환 / 플레어</span></div>
+              <div class="pk-row"><kbd>L / K</kbd><span>착함 / 자동 조종</span></div>
+              <div class="pk-row"><kbd>Alt·휠+마우스</kbd><span>둘러보기</span></div>
+              <div class="pk-row"><kbd>V / Tab</kbd><span>시점 / 본함 복귀</span></div>
+            </div>
           </div>
-          <div class="pk-grp">
-            <h3>함선 · 항공</h3>
-            <div class="pk-row"><kbd>A·D / W·S</kbd><span>포 사선 · 사거리 보정</span></div>
-            <div class="pk-row"><kbd>F / N / I</kbd><span>전투기 출격 / 임무 / 조종</span></div>
-            <div class="pk-row"><kbd>G / E</kbd><span>대공 사격 / 진형·재밍</span></div>
-            <div class="pk-row"><kbd>B / V</kbd><span>적함 나포 / 상륙·갑판</span></div>
-            <div class="pk-row"><kbd>`</kbd><span>지휘통제실 합동지원</span></div>
-            <div class="pk-row"><kbd>O / Y</kbd><span>레이더 통제 / 정찰 헬기</span></div>
-            <div class="pk-row"><kbd>T</kbd><span>미사일 추적 카메라</span></div>
-          </div>
-          <div class="pk-grp">
-            <h3>전투기 조종</h3>
-            <div class="pk-row"><kbd>W·S / 마우스</kbd><span>기수 위·아래 / 방향</span></div>
-            <div class="pk-row"><kbd>마우스 휠</kbd><span>출력(속력) 조정</span></div>
-            <div class="pk-row"><kbd>A·D / Q·E</kbd><span>롤 / 러더</span></div>
-            <div class="pk-row"><kbd>좌클릭</kbd><span>기관포</span></div>
-            <div class="pk-row"><kbd>Space / 뒤로</kbd><span>대함 / 공대공(마우스 뒤로가기 버튼, B도 가능)</span></div>
-            <div class="pk-row"><kbd>T / X</kbd><span>표적 전환 / 플레어</span></div>
-            <div class="pk-row"><kbd>L / K</kbd><span>착함 / 자동 조종</span></div>
-            <div class="pk-row"><kbd>Alt·휠+마우스</kbd><span>둘러보기</span></div>
-            <div class="pk-row"><kbd>V / Tab</kbd><span>시점 / 본함 복귀</span></div>
-          </div>
-        </div>
+        </details>
         <div class="btns">
           <button id="resumeBtn" class="go">계속 (P)</button>
           <button id="quitYardBtn" class="go alt">전투 포기 → 내 정보</button>
