@@ -2,11 +2,11 @@
    코드·화면(HTML/JS/CSS)은 '네트워크 우선' — 온라인이면 항상 최신, 끊기면 마지막 사본.
    이미지·소리는 '캐시 우선' — 한 번 받은 파일은 다시 받지 않는다.
    다른 도메인(랭킹 서버 등) 요청은 건드리지 않는다. 버전을 올리면 옛 캐시를 지운다. */
-const V = "tg-v11";
+const V = "tg-v12";
 const RANK_REV = "20261207-rank-compact";
 const SHELL = [
   "./", "./index.html", `./client.js?v=${RANK_REV}`, `./js/v2-charts.js?v=${RANK_REV}`,
-  `./css/hydro-glass.css?v=${RANK_REV}`, "./manifest.webmanifest", "./img/icons/icon-192.png?v=20261207-star2",
+  "./css/hydro-glass.css?v=20261207-mobile", "./manifest.webmanifest", "./img/icons/icon-192.png?v=20261207-star2",
 ];
 
 self.addEventListener("install", (e) => {

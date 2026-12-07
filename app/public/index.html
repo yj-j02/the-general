@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="THE GENERAL">
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>THE GENERAL</title>
     <meta name="description" content="한국·미국·일본 장교로 임관해 보직·진급·위기 대응을 거치는 무료 웹 커리어 시뮬레이션. 3D 해전 포함. 모든 인물·부대·사건은 가상입니다." />
     <meta property="og:title" content="THE GENERAL — 소위에서 대통령까지" />
@@ -1250,7 +1250,7 @@ html:not([lang="ko"]) button, html:not([lang="ko"]) .tab { overflow-wrap:anywher
       .v2-skel-btn { width:100%; height:46px; border-radius:16px; }
 </style>
   <style>.bd-modal{background:#101f2d;color:#eef4f5;border:1.5px solid #c9a861;border-radius:10px;padding:22px 24px;width:min(520px,94vw);box-sizing:border-box;max-height:86vh;overflow-y:auto}.bd-modal::backdrop{background:#06101bcc}.bd-modal h2{margin:0 0 12px;color:#f7dfa0;font-size:18px}.bd-row{margin:7px 0}.bd-row-h{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;color:#d6e4ee}.bd-row-h b{color:#ffe28a}.bd-track{height:7px;border-radius:4px;background:#1c3246;overflow:hidden}.bd-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#4fa3e0,#f2ca5c);transition:width .35s}.bd-total{margin:12px 0;padding:10px 12px;border-radius:8px;background:#0a1520;border:1px solid #2b4863}.bd-total .bd-track{height:10px;position:relative;overflow:visible}.bd-cut{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ff7a6b;box-shadow:0 0 6px #ff7a6b}.bd-pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bd-pill{font-size:11.5px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}.bd-pill.ok{color:#8ef07a;border-color:rgba(142,240,122,.35)}.bd-pill.warn{color:#ff9485;border-color:rgba(255,148,133,.35)}.bd-modal button,.bd-modal select{padding:8px 14px;margin:6px 6px 0 0;border-radius:6px;cursor:pointer}details.mn-fold{padding:8px 12px}details.mn-fold>summary{cursor:pointer;font-size:12px;font-weight:700;color:#cfe2f2;list-style:none;display:flex;justify-content:space-between;align-items:center}details.mn-fold>summary::-webkit-details-marker{display:none}details.mn-fold[open]>summary{margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1)}.dm-pri-badge{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(255,107,87,.2);color:#ff9c8e;border:1px solid rgba(255,107,87,.45);margin-bottom:6px}</style>
-<link rel="stylesheet" href="css/hydro-glass.css?v=20261207-rank-compact"></head>
+<link rel="stylesheet" href="css/hydro-glass.css?v=20261207-mobile"></head>
   <body>
     <canvas id="gl"></canvas>
     <div id="svcBg"></div>
@@ -1442,14 +1442,6 @@ html:not([lang="ko"]) button, html:not([lang="ko"]) .tab { overflow-wrap:anywher
         </div>
       </div>
       <div id="endPromo" class="g"></div>
-    </div>
-    <div id="pcOnlyM" class="pc-only-guard" role="dialog" aria-modal="true" aria-labelledby="pcOnlyTitle">
-      <div class="pc-only-card">
-        <img src="img/brand/thegeneral_logo.svg?v=20261207-star2" alt="THE GENERAL" height="92" />
-        <h2 id="pcOnlyTitle">PC 데스크톱 환경 권장 안내</h2>
-        <p>THE GENERAL은 PC 데스크톱 화면(1280px 이상)에 맞춰 설계되었으며 모바일 UI 개발은 중단되었습니다. 원활한 결재·차트·지휘 계통 이용을 위해 PC 브라우저로 접속해 주세요.</p>
-        <button id="pcOnlyOk" type="button">좁은 화면에서 계속 보기</button>
-      </div>
     </div>
     <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
     <script type="module" src="./client.js?v=20261207-rank-compact"></script>
