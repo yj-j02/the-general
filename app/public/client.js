@@ -1,5 +1,5 @@
 import { commissionRoutes, contractFor, serviceStatus, noteServiceNotice, applyServiceAction } from "./js/service-rules.js";
-import { evalTrendSVG, commandRadarSVG, promoDonutSVG, rankStepperHTML, rivalBenchmarkHTML, serviceHorizonSVG, rankingDistributionSVG } from "./js/v2-charts.js";
+import { evalTrendSVG, commandRadarSVG, promoDonutSVG, rankStepperHTML, rivalBenchmarkHTML, serviceHorizonSVG, rankingDistributionSVG } from "./js/v2-charts.js?v=20261207-rank-compact";
 import { dutyHistory } from "./js/career-timeline.js";
 import { koreanPostName, postName } from "./js/us-post-labels.js";
 import { getLang, setLang, L, krRankName, jpRankName, installDomI18n, onLang, LANGS, tr, setJpContext, refreshI18n, nt } from "./js/lang.js";
@@ -2110,7 +2110,7 @@ function careerRouteSummary() {
       const rr = resolveRetireRoute(dc.routeId, dc.branch || staff.branch, dc.g ?? myGrade(), isJP() ? "jp" : isUS());
       if (rr?.short || rr?.title) parts.push(`전역: ${rr.short || rr.title}`);
     }
-    return parts.join(" | ").slice(0, 140);
+    return parts.join(" | ");
   } catch { return ""; }
 }
 
@@ -2187,7 +2187,7 @@ function globalRankHTML() {
   const ccOf = (nat) => (nat === "us" ? "US" : nat === "jp" ? "JP" : "KR");
   const onlineList = onlinePlayers.length
     ? onlinePlayers.map((p) => `<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);color:#a7f3d0;font-size:11px"><span class="v2-cc">${ccOf(p.nation)}</span> <b>${escapeTitle(stripEmoji(p.name) || "지휘관")}</b> <small style="opacity:.8">${escapeTitle(stripEmoji(p.rank_name || ""))}</small></span>`).join("")
-    : `<span style="font-size:11.5px;color:#8ea4b8">실시간 접속 정보를 불러오는 중...</span>`;
+    : "";
   const seasonKey = new Date().toISOString().slice(0, 7);
   const list = rankSorted(globalSeason === "season" ? rows.filter((r) => String(r.updated_at || "").slice(0, 7) === seasonKey) : rows);
   const myRankIdx = list.findIndex((r) => r.player_id === myPid);
@@ -2206,15 +2206,14 @@ function globalRankHTML() {
     return `<li class="v2-rank-entry${isMe ? " is-me" : ""}">
       <span class="v2-rk-num${rank <= 3 ? ` top${rank}` : ""}" aria-label="${rank}위">${rank}</span>
       <div class="v2-rank-person">
-        <span class="v2-rank-affiliation"><span class="v2-cc">${ccOf(r.nation)}</span> ${svcBadge(r.service)}</span>
         <strong>${safeText(r.name)}${isMe ? " (나)" : ""}</strong>
+        <span class="v2-rank-affiliation"><span class="v2-cc">${ccOf(r.nation)}</span> ${svcBadge(r.service)}</span>
         ${r.hardcore ? '<span class="v2-rank-tag hardcore">하드코어</span>' : ""}
         ${r.ending_title ? `<span class="v2-rank-tag">${safeText(r.ending_title)}</span>` : ""}
       </div>
       <div class="v2-rank-post">
-        <span class="v2-rank-caption">계급 · 보직</span>
-        <strong>${safeText(r.rank_name) || "—"}</strong>
-        ${r.post_name ? `<span>${safeText(r.post_name)}</span>` : ""}
+        <strong>${safeText(r.post_name) || "보직 미기록"}</strong>
+        <span class="v2-rank-caption">${safeText(r.rank_name) || "계급 미기록"}</span>
       </div>
       <dl class="v2-rank-metrics">${metrics.map(([key, label, value]) =>
         `<div${key === globalSort ? ' class="is-sort"' : ""}><dt>${label}</dt><dd>${safeText(value)}</dd></div>`).join("")}</dl>
@@ -2250,28 +2249,22 @@ function globalRankHTML() {
         <button type="button" data-gsync="1" class="v2-sub-act gold">${V2_ICO.sync} 동기화</button>
       </div>
     </div>
+    <div class="v2-rank-overview">
+      <span>내 순위 <b>${myRankIdx >= 0 ? `${myRankIdx + 1}위 / ${list.length}명` : "미등록"}</b></span>
+      <span>장성·고위 비중 <b>${avgStarCount}%</b></span>
+      <span><span class="v2-live-dot"></span>접속 <b>${onlinePlayers.length}명</b></span>
+    </div>
     <div class="v2-rank-grid">
-      <div class="v2-viz-card glass-focus v2-rank-summary">
-        <div>
-          <div class="v2-card-h"><b>진급 평정 분포</b>${dist.pctTop ? `<span class="v2-badge gold">내 점수 상위 ${dist.pctTop}%</span>` : ""}</div>
-          ${dist.svg}
-        </div>
-        <div>
-          <div class="v2-rank-mini-kpis">
-            <div><span>내 순위</span><b>${myRankIdx >= 0 ? `${myRankIdx + 1}위 / ${list.length}` : "미등록"}</b></div>
-            <div><span>장성·고위 비중</span><b style="color:#7DD3FC">${avgStarCount}%</b></div>
-          </div>
-          <div class="v2-online-strip">
-            <small><span class="v2-live-dot"></span>실시간 접속 (${onlinePlayers.length}명)</small>
-            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">${onlineList}</div>
-          </div>
-        </div>
-      </div>
       <section class="v2-viz-card v2-rank-board" aria-label="명예의 전당">
         <div class="v2-card-h"><b>명예의 전당</b><span>${cat[1]} · 상위 ${Math.min(50, list.length)}명</span></div>
         <p class="v2-rank-order">${cat[2]}</p>
+        <details class="v2-rank-insights" id="rank-insights">
+          <summary>진급 평정 분포${dist.pctTop ? ` <span>내 점수 상위 ${dist.pctTop}%</span>` : ""}</summary>
+          ${dist.svg}
+        </details>
         ${rankedRows ? `<ol class="v2-rank-list">${rankedRows}</ol>` : '<p class="v2-rank-empty">선택한 조건에 등록된 기록이 없습니다.</p>'}
       </section>
+      ${onlineList ? `<details class="v2-rank-insights" id="rank-online"><summary>현재 접속 중인 지휘관</summary><div class="v2-rank-online-list">${onlineList}</div></details>` : ""}
     </div>
   </div>`;
 }
@@ -2357,7 +2350,13 @@ function renderRecord() { /* 인사기록: 좌측 고정 프로필 + 우측 4개
     + ministerHTML(rl)
     + (profile.admin ? `<div class="mi-adm">관리자 · 실제 계급 변경 <select id="setRank">${ECON_RANKS.map((_, i) => `<option value="${i}"${i === rl.r ? " selected" : ""}>${isUS() ? `${US_PAY[i]} · ` : ""}${rankLabel(i, svk)}</option>`).join("")}</select><button data-act="setrank">변경</button><button type="button" data-act="adminoff" class="adm-off" style="margin-left:6px">✕ 관리자 모드 끄기</button><small>경험치가 그 계급 기준으로 바뀌어 해금·직함·사령부·견장이 모두 실제로 바뀝니다.</small></div><div class="mi-adm">관리자 모드 · 진급 연출 미리보기 <select id="pvRank">${ECON_RANKS.slice(1).map((_, i) => `<option value="${i + 1}"${i + 1 === 6 ? " selected" : ""}>${isUS() ? `${US_PAY[i + 1]} · ` : ""}${rankLabel(i + 1, svk)}</option>`).join("")}</select><button data-act="pvpromo">보기</button><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button data-act="pvcomm">소위 임관식 보기</button><button data-act="pvinquiry">청문회 위기 보기</button><button data-act="pvmarshal">5성 원수 추대장 보기</button><button data-act="pvminoffer">장관 오퍼 보기</button><button data-act="pvmincert">장관 임명장 보기</button><button data-act="pvprescert">대통령 취임장 보기</button></div><div style="margin-top:8px;padding-top:7px;border-top:1px dashed rgba(242,202,92,.3)"><b>음성 대사(VO) 65종 청취 테스트</b><div style="display:flex;gap:5px;margin-top:4px;flex-wrap:wrap"><select id="pvVo" style="flex:1;min-width:190px">${VO_CATALOG.map(([num, lbl]) => `<option value="${num}">${lbl}</option>`).join("")}</select><button data-act="pvvo">▶ 음성 재생</button><button data-act="pvstopvo">■ 정지</button></div></div><small>실제 계급·경험치·전역 상태는 바뀌지 않습니다</small></div>` : `<details class="v2-adm-fold"><summary>관리자 코드</summary><div class="hq-adm in"><input id="miAdmin" type="password" maxlength="32" placeholder="관리자 코드" autocomplete="off"><button data-act="miadmin">적용</button></div></details>`)
     + `</div><div class="mi-r">${recTabsHTML}${rBody}</div></div>`;
-  $("#recordP").innerHTML = h;
+  const panel = $("#recordP");
+  const openRankDetails = recTab === "global" ? [...panel.querySelectorAll(".v2-rank-insights[open]")].map((el) => el.id) : [];
+  panel.innerHTML = h;
+  for (const id of openRankDetails) {
+    const details = document.getElementById(id);
+    if (details) details.open = true;
+  }
 }
 function setTab(t) {
   for (const [id, k] of [["#yardBtn", "yard"], ["#tabHQ", "hq"], ["#tabOrg", "org"]]) $(id)?.classList.toggle("on", k === t);
@@ -4878,7 +4877,7 @@ if (staff.branch && !staff.origin) {
   saveStaff();
 }
 /* PWA (L): 실제 배포 주소에서만 서비스 워커 등록 (로컬 개발 서버는 캐시 끔 유지) */
-if ("serviceWorker" in navigator && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
 let pwaPrompt = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); pwaPrompt = e; const b = $("#pwaInstall"); if (b) b.hidden = false; });
 $("#pwaInstall")?.addEventListener("click", async () => { if (!pwaPrompt) return; pwaPrompt.prompt(); try { await pwaPrompt.userChoice; } catch { /* 취소 */ } pwaPrompt = null; $("#pwaInstall").hidden = true; });
