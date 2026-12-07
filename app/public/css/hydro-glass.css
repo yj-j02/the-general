@@ -1437,30 +1437,32 @@ body:not(.playing) #toast {
   align-items: center;
 }
 .v2-rank-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-.v2-rank-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
-.v2-rank-summary > div { min-width: 0; }
-.v2-rank-summary svg { display: block; max-width: 420px; }
-@media (max-width: 660px) { .v2-rank-summary { grid-template-columns: minmax(0, 1fr); } }
-.v2-rank-mini-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.v2-rank-mini-kpis > div {
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.v2-rank-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  align-items: center;
+  min-width: 0;
+  padding: 8px 12px;
+  border-block: 1px solid #294159;
+  font-size: 12px;
+  color: #a9bfd4;
 }
-.v2-rank-mini-kpis span { font-size: 10.5px; color: #93C5FD; display: block; font-weight: 700; }
-.v2-rank-mini-kpis b { font-size: 15px; color: #FFFFFF; font-weight: 800; }
-.v2-online-strip { padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
-.v2-online-strip small { font-size: 11px; color: #6EE7B7; font-weight: 700; }
+.v2-rank-overview b { margin-inline-start: 3px; color: #f1f5f9; }
+.v2-rank-insights { font-size: 12px; color: #a9bfd4; }
+.v2-rank-insights summary { width: fit-content; max-width: 100%; cursor: pointer; padding: 2px 0; color: #bfdbfe; }
+.v2-rank-insights summary span { margin-inline-start: 5px; color: #fde68a; }
+.v2-rank-insights svg { display: block; width: min(100%, 315px); height: auto; max-height: 88px; margin-top: 6px; }
+.v2-rank-online-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
 .v2-rank-board { min-width: 0; container-type: inline-size; }
-.v2-rank-order, .v2-rank-empty { margin: 0 0 12px; color: #a9bfd4; font-size: 12px; }
-.v2-rank-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.v2-rank-order, .v2-rank-empty { margin: 0; color: #a9bfd4; font-size: 12px; }
+.v2-rank-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 .v2-rank-entry {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  grid-template-columns: 28px minmax(0, 0.85fr) minmax(0, 1.8fr) minmax(0, 1.3fr);
   align-items: start;
   gap: 8px 12px;
-  padding: 12px;
+  padding: 10px 12px;
   border: 1px solid #294159;
   border-radius: 12px;
   background: #13243a;
@@ -1472,15 +1474,21 @@ body:not(.playing) #toast {
 .v2-rank-person, .v2-rank-post { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
 .v2-rank-person strong { color: #fff; font-size: 14px; }
 .v2-rank-affiliation, .v2-rank-post > span:last-child { color: #a8cdf4; }
+.v2-rank-post strong, .v2-rank-route span { white-space: normal; overflow-wrap: anywhere; word-break: normal; }
+.v2-rank-post strong { color: #e5effc; font-size: 13px; line-height: 1.45; }
 .v2-rank-tag { border: 1px solid #8c7847; border-radius: 5px; padding: 1px 5px; color: #fde68a; font-size: 10px; }
 .v2-rank-tag.hardcore { color: #fecaca; border-color: #a65b66; }
 .v2-rank-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0; }
-.v2-rank-metrics > div { padding: 4px 7px; border-radius: 6px; background: #0b1a2e; }
+.v2-rank-metrics > div { min-width: 0; padding: 1px 3px; }
 .v2-rank-metrics dt { color: #a9bfd4; font-size: 10px; }
 .v2-rank-metrics dd { margin: 1px 0 0; color: #f1f5f9; font-weight: 700; font-variant-numeric: tabular-nums; }
 .v2-rank-metrics .is-sort dd { color: #fde68a; }
-.v2-rank-route { grid-column: 2 / -1; display: grid; gap: 3px; padding-top: 7px; border-top: 1px solid #294159; color: #bdcbdb; }
+.v2-rank-route { grid-column: 2 / -1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding-top: 6px; border-top: 1px solid #294159; color: #bdcbdb; line-height: 1.45; }
 .v2-rank-route b { font-size: 10px; color: #a9bfd4; }
+.v2-rank-route span { flex: 1 1 220px; min-width: 0; }
+@container (min-width: 940px) {
+  .v2-rank-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @container (max-width: 660px) {
   .v2-rank-entry { grid-template-columns: 27px minmax(0, 1fr) minmax(0, 1fr); }
   .v2-rank-metrics { grid-column: 2 / -1; grid-template-columns: repeat(4, minmax(0, 1fr)); }
