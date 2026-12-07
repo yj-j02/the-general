@@ -9,7 +9,7 @@ export const tourDone = (key) => { try { return careerStorage.getItem(DONE(key))
 export function resetTour(key) { try { careerStorage.removeItem(DONE(key)); } catch { /* 저장 불가 */ } }
 
 /* 임관장·진급 명령서·장면 연출·경보·청문회 같은 창이 떠 있으면 튜토리얼을 미룬다 */
-const BLOCKERS = ["#promoM", "#emAlert", "#hearingOv", "#summitOv", "#balOv", "#scene2d", "#setM", "dialog[open]", ".la-modal"];
+const BLOCKERS = ["#promoM", "#pause", "#keysM", "#cmdrM", "#noticeM", "#emAlert", "#hearingOv", "#summitOv", "#balOv", "#scene2d", "#setM", "dialog[open]", ".la-modal"];
 export function tourBlocked() {
   if (typeof document === "undefined") return true;
   return BLOCKERS.some((sel) => [...document.querySelectorAll(sel)].some((el) => {

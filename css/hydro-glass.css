@@ -1472,6 +1472,214 @@ body:not(.playing) #toast {
 .hr-ov { position: fixed; inset: 0; z-index: 360; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(4, 11, 22, 0.75); }
 .hr-ov .hr-doc { position: relative; width: min(640px, 100%); padding: 26px 28px !important; }
 
+/* ── SETTINGS (#pause), CONTROLS (#keysM), COMMANDER (#cmdrM), NOTICES (#noticeM) ── */
+.overlay, #pause, #keysM, #cmdrM, #noticeM {
+  background: radial-gradient(ellipse at center, rgba(11, 31, 58, 0.65), rgba(4, 11, 22, 0.90)) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+#pause .box, #keysM .box, #cmdrM .cmdrbox, #brief .brief-box {
+  border-radius: 26px !important;
+  background: linear-gradient(155deg, rgba(13, 33, 61, 0.95), rgba(7, 19, 36, 0.98)) !important;
+  border: 1px solid rgba(125, 211, 252, 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 28px 72px rgba(2, 6, 18, 0.78) !important;
+  padding: 26px 30px !important;
+  color: #F8FAFC !important;
+}
+#pause h1, #keysM h1, #cmdrM h1 {
+  font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", sans-serif !important;
+  font-size: 24px !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.01em !important;
+  color: #FFFFFF !important;
+  margin-bottom: 4px !important;
+}
+#pause h2, #keysM h2, #cmdrM h2 {
+  font-family: "Pretendard Variable", "Pretendard", "Noto Sans KR", sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.2em !important;
+  color: #7DD3FC !important;
+}
+#pause .pset {
+  border-radius: 18px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  padding: 18px 20px !important;
+  gap: 14px 26px !important;
+}
+#pause .sens { color: #CBD5E1 !important; font-size: 12.5px !important; font-weight: 600 !important; }
+#pause .sens b { color: #7DD3FC !important; font-weight: 800; }
+#pause input[type="range"] {
+  accent-color: #3B82F6 !important;
+  height: 5px;
+  cursor: pointer;
+}
+#pause .chk {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px !important;
+  color: #E2E8F0 !important;
+  font-size: 12.5px !important;
+  font-weight: 500;
+  padding: 3px 0;
+}
+#pause .chk input[type="checkbox"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 36px !important;
+  height: 20px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  position: relative;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+#pause .chk input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #CBD5E1;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+#pause .chk input[type="checkbox"]:checked {
+  background: linear-gradient(135deg, #3B82F6, #1D4ED8) !important;
+  border-color: rgba(125, 211, 252, 0.65) !important;
+}
+#pause .chk input[type="checkbox"]:checked::after {
+  transform: translateX(16px);
+  background: #FFFFFF;
+}
+#uiFont, #cmdrInput {
+  background: rgba(7, 19, 36, 0.85) !important;
+  border: 1px solid rgba(125, 211, 252, 0.30) !important;
+  border-radius: 10px !important;
+  color: #F8FAFC !important;
+  padding: 7px 12px !important;
+  font: 600 12.5px "Pretendard Variable", "Noto Sans KR", sans-serif !important;
+  outline: none;
+}
+#cmdrInput:focus, #uiFont:focus { border-color: #7DD3FC !important; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25); }
+#pause .go, #keysM .go, #cmdrM .launch, #brief .go, #end .go {
+  border-radius: 12px !important;
+  background: linear-gradient(135deg, #3B82F6, #1D4ED8) !important;
+  border: 1px solid rgba(125, 211, 252, 0.45) !important;
+  color: #FFFFFF !important;
+  font: 800 13px "Pretendard Variable", "Noto Sans KR", sans-serif !important;
+  padding: 9px 18px !important;
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.32) !important;
+  cursor: pointer;
+}
+#pause .go.alt, #keysM .go.alt, #brief .go.alt, #end .go.alt {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #E2E8F0 !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  padding: 7px 13px !important;
+}
+#pause .go.alt:hover, #keysM .go.alt:hover {
+  background: rgba(59, 130, 246, 0.18) !important;
+  border-color: rgba(125, 211, 252, 0.5) !important;
+  color: #FFFFFF !important;
+}
+.v2-set-keys {
+  width: 100%;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 10px 14px;
+}
+.v2-set-keys > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: #93C5FD;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.v2-set-keys > summary::-webkit-details-marker { display: none; }
+.v2-set-keys > summary::after { content: "▾"; opacity: 0.75; }
+.v2-set-keys[open] > summary { margin-bottom: 10px; }
+.v2-set-keys[open] > summary::after { content: "▴"; }
+#pause .pkeys { gap: 10px !important; }
+#pause .pk-grp {
+  border-radius: 14px !important;
+  background: rgba(7, 19, 36, 0.6) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  padding: 10px 12px !important;
+}
+#pause .pk-grp h3 { color: #7DD3FC !important; border-bottom-color: rgba(255, 255, 255, 0.08) !important; }
+#pause .pk-row kbd {
+  background: rgba(59, 130, 246, 0.16) !important;
+  border: 1px solid rgba(125, 211, 252, 0.28) !important;
+  color: #E0F2FE !important;
+  border-radius: 6px !important;
+  padding: 2px 6px !important;
+}
+#keysM .krow { border-bottom-color: rgba(255, 255, 255, 0.08) !important; }
+#keysM .krow button {
+  border-radius: 8px !important;
+  background: rgba(59, 130, 246, 0.14) !important;
+  border: 1px solid rgba(125, 211, 252, 0.35) !important;
+  color: #E0F2FE !important;
+}
+#cmdrFaces button {
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.14) !important;
+  padding: 6px !important;
+}
+#cmdrFaces button.on {
+  border-color: #3B82F6 !important;
+  background: rgba(59, 130, 246, 0.18) !important;
+  box-shadow: 0 0 0 1px rgba(125, 211, 252, 0.45) !important;
+}
+#noticeM .nt-box {
+  background: linear-gradient(155deg, rgba(13, 33, 61, 0.97), rgba(7, 19, 36, 0.99)) !important;
+  color: #CBD5E1 !important;
+  border: 1px solid rgba(125, 211, 252, 0.28) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 28px 72px rgba(2, 6, 18, 0.8) !important;
+}
+#noticeM h3 { color: #7DD3FC !important; font-size: 14.5px !important; }
+#noticeM p { color: #CBD5E1 !important; }
+#noticeM a { color: #93C5FD !important; }
+#noticeM .nt-x { color: #CBD5E1 !important; top: 12px !important; right: 16px !important; }
+#hqP .hq-me button, #hqP .hq-adm button, #hqP [data-rebranch] {
+  border-radius: 999px !important;
+  background: rgba(59, 130, 246, 0.16) !important;
+  border: 1px solid rgba(125, 211, 252, 0.35) !important;
+  color: #E0F2FE !important;
+  padding: 4px 11px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+}
+#hqP [data-rebranch]:hover, #hqP .hq-adm button:hover {
+  background: rgba(59, 130, 246, 0.28) !important;
+  border-color: #7DD3FC !important;
+}
+#hqAdmin {
+  background: rgba(7, 19, 36, 0.85) !important;
+  border: 1px solid rgba(125, 211, 252, 0.28) !important;
+  border-radius: 999px !important;
+  color: #F8FAFC !important;
+  padding: 5px 12px !important;
+}
+.chron-uni-card { min-width: 132px !important; word-break: keep-all; }
+.chron-uni-card small { white-space: nowrap; }
+
 /* Font Size Scaling */
 body.fs-l :is(#hqP, #recordP) > * { zoom: 1.1; }
 body.fs-xl :is(#hqP, #recordP) > * { zoom: 1.22; }
