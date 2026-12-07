@@ -25,7 +25,7 @@
     <style>
       :root { --fg:#dfe8ec; --dim:#8fa2ab; --line:rgba(170,200,210,.28); --bg:rgba(7,14,20,.68); --ok:#9be06a; --warn:#ffc857; --bad:#ff6b5e; --blue:#7cc4ff; }
       * { box-sizing:border-box; }
-      html,body { margin:0; height:100%; overflow:hidden; background:#0a1016; color:var(--fg);
+      html,body { margin:0; height:100%; overflow:hidden; background:#040b16; color:var(--fg);
         font:13px/1.45 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; user-select:none; }
       #gl { position:fixed; inset:0; width:100%; height:100%; display:block; }
       #vig { position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.36) 100%); }
@@ -418,7 +418,7 @@
       #topbar nav { display:flex; gap:2px; margin-left:24px; align-self:stretch; } .tab { font:400 17px "Black Han Sans",sans-serif; color:var(--cream2); background:transparent; border:0; border-bottom:3px solid transparent; padding:0 22px; cursor:pointer; white-space:nowrap; transition:color .12s,background .12s; } .tab:hover { color:#fff8e6; background:rgba(255,255,255,.04); } .tab.on { color:#fff2c6; background:rgba(242,202,92,.18); border-bottom-color:var(--gold); }
       .tb-right { margin-left:auto; display:flex; align-items:center; gap:18px; } #tbMoney { font:700 14.5px "Noto Sans KR",monospace; font-variant-numeric:tabular-nums; color:var(--gold); white-space:nowrap; padding:4px 10px; background:rgba(242,202,92,.12); border:1px solid rgba(242,202,92,.36); }
       .tb-rank { display:flex; align-items:center; gap:10px; } .ins { width:36px; height:36px; background:rgba(24,26,20,.9); border:1px solid var(--gline-soft); display:flex; align-items:center; justify-content:center; } #tbRank { font:400 15px "Black Han Sans"; white-space:nowrap; } .rk { width:180px; height:5px; background:rgba(232,220,184,.2); margin-top:4px; } #rankBar { height:100%; width:0; background:var(--gold); }
-      #start { position:fixed; inset:0; display:block; background:none; gap:0; place-content:normal; text-align:left; }
+      #start { position:fixed; inset:0; display:none; background:none; gap:0; place-content:normal; text-align:left; }
       #opsP { position:absolute; left:24px; top:78px; width:384px; padding:12px 14px; box-sizing:border-box; display:flex; flex-direction:column; gap:8px; border-top:2px solid var(--gold); }
       .ph { display:flex; justify-content:space-between; font:600 11.5px "Noto Sans KR",sans-serif; color:var(--cream2); letter-spacing:.03em; }
       #missions { display:flex; flex-direction:column; gap:5px; max-width:none; } #missions .ms { width:auto; border-radius:0; background:rgba(10,13,10,.52); border:1px solid var(--gline-soft); color:var(--cream); padding:6px 10px; transition:background .12s,border-color .12s; }
@@ -1067,7 +1067,7 @@ body.us-nat .mn-war>.mn-h:first-child { background:linear-gradient(rgba(6,12,20,
 .nat-sw { display:inline-flex; gap:3px; padding:3px; margin-left:10px; background:rgba(10,18,24,.75); border:1px solid rgba(120,165,185,.32); border-radius:7px; }
 .nat-sw button { border:0; background:transparent; color:#9db8c7; padding:5px 10px; border-radius:5px; font:700 12px "Noto Sans KR",sans-serif; cursor:pointer; transition:all .14s; white-space:nowrap; }
 /* Cinematic Title / Enlistment Hub */
-#titleHub { position:fixed; inset:0; z-index:8; display:none; align-items:center; justify-content:center; padding:28px; box-sizing:border-box; background:radial-gradient(ellipse at center, rgba(8,14,22,.32) 0%, rgba(4,8,14,.78) 100%); }
+#titleHub { position:fixed; inset:0; z-index:8; display:none; align-items:center; justify-content:center; padding:28px; box-sizing:border-box; background:radial-gradient(ellipse at center, rgba(14,38,71,.56) 0%, rgba(4,11,22,.92) 100%); backdrop-filter:blur(12px); }
 #titleHub.on { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; overflow-y:auto; }
 #titleHub.on > .th-card { margin-top:auto; flex:none; }
 #titleHub.on > .th-card { max-height:none; overflow:visible; }
@@ -1228,6 +1228,26 @@ html:not([lang="ko"]) button, html:not([lang="ko"]) .tab { overflow-wrap:anywher
 @media (max-width:1240px) { .dm-grid { grid-template-columns:148px minmax(0,1fr) 204px; } .dm-grid-2 { grid-template-columns:minmax(0,1fr) 224px; } .dm-wargrid { grid-template-columns:1fr; } }
       /* 메뉴·집무실 화면의 알림은 오른쪽 아래로 (상단 버튼을 가리지 않게). 전투 중에는 기존 위치 유지 */
       body:not(.playing) #toast { top:auto; bottom:24px; left:auto; right:24px; transform:none; max-width:min(420px,calc(100vw - 48px)); text-align:left; pointer-events:none; z-index:200; }
+      body:not(.app-ready) #topbar,
+      body:not(.app-ready) #start,
+      body:not(.app-ready) #hqP,
+      body:not(.app-ready) #recordP,
+      body:not(.app-ready) #yard,
+      body:not(.app-ready) #hydroBar,
+      body:not(.app-ready) .hud { display:none !important; }
+      .v2-skel { display:block; border-radius:14px; background:linear-gradient(100deg, rgba(255,255,255,.04) 20%, rgba(147,197,253,.16) 50%, rgba(255,255,255,.04) 80%); background-size:200% 100%; animation:v2SkelShimmer 1.45s ease-in-out infinite; border:1px solid rgba(255,255,255,.08); }
+      @keyframes v2SkelShimmer { 0%{background-position:180% 0;} 100%{background-position:-20% 0;} }
+      .th-skel-card { pointer-events:none; margin-top:auto !important; margin-bottom:auto !important; }
+      .th-skel-top { display:flex; justify-content:flex-end; gap:6px; margin-bottom:10px; }
+      .v2-skel-pill { width:56px; height:22px; border-radius:999px; }
+      .th-skel-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:16px 0 14px; padding:4px; border-radius:14px; background:rgba(0,0,0,.28); border:1px solid rgba(255,255,255,.08); }
+      .v2-skel-seg { height:34px; border-radius:10px; }
+      .th-skel-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:14px; }
+      .v2-skel-box { height:94px; border-radius:16px; }
+      .th-skel-rows { display:flex; flex-direction:column; gap:8px; margin-bottom:16px; }
+      .v2-skel-row { height:46px; border-radius:14px; }
+      .th-skel-cta { display:flex; justify-content:center; }
+      .v2-skel-btn { width:100%; height:46px; border-radius:16px; }
 </style>
   <style>.bd-modal{background:#101f2d;color:#eef4f5;border:1.5px solid #c9a861;border-radius:10px;padding:22px 24px;width:min(520px,94vw);box-sizing:border-box;max-height:86vh;overflow-y:auto}.bd-modal::backdrop{background:#06101bcc}.bd-modal h2{margin:0 0 12px;color:#f7dfa0;font-size:18px}.bd-row{margin:7px 0}.bd-row-h{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;color:#d6e4ee}.bd-row-h b{color:#ffe28a}.bd-track{height:7px;border-radius:4px;background:#1c3246;overflow:hidden}.bd-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#4fa3e0,#f2ca5c);transition:width .35s}.bd-total{margin:12px 0;padding:10px 12px;border-radius:8px;background:#0a1520;border:1px solid #2b4863}.bd-total .bd-track{height:10px;position:relative;overflow:visible}.bd-cut{position:absolute;top:-3px;bottom:-3px;width:2px;background:#ff7a6b;box-shadow:0 0 6px #ff7a6b}.bd-pills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.bd-pill{font-size:11.5px;padding:3px 8px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}.bd-pill.ok{color:#8ef07a;border-color:rgba(142,240,122,.35)}.bd-pill.warn{color:#ff9485;border-color:rgba(255,148,133,.35)}.bd-modal button,.bd-modal select{padding:8px 14px;margin:6px 6px 0 0;border-radius:6px;cursor:pointer}details.mn-fold{padding:8px 12px}details.mn-fold>summary{cursor:pointer;font-size:12px;font-weight:700;color:#cfe2f2;list-style:none;display:flex;justify-content:space-between;align-items:center}details.mn-fold>summary::-webkit-details-marker{display:none}details.mn-fold[open]>summary{margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.1)}.dm-pri-badge{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(255,107,87,.2);color:#ff9c8e;border:1px solid rgba(255,107,87,.45);margin-bottom:6px}</style>
 <link rel="stylesheet" href="css/hydro-glass.css?v=20261207-v2"></head>
@@ -1279,7 +1299,30 @@ html:not([lang="ko"]) button, html:not([lang="ko"]) .tab { overflow-wrap:anywher
       </div>
     </header>
 
-    <div id="titleHub"></div>
+    <div id="titleHub" class="on">
+      <div class="th-card th-skel-card" aria-busy="true" aria-label="불러오는 중">
+        <div class="th-skel-top"><span class="v2-skel v2-skel-pill"></span><span class="v2-skel v2-skel-pill"></span><span class="v2-skel v2-skel-pill"></span></div>
+        <div class="th-kicker">COMMAND CAREER SIMULATION</div>
+        <h1 class="th-title th-logo"><img src="img/brand/thegeneral_logo.svg?v=20261207-star2" alt="THE GENERAL" height="96" /></h1>
+        <p class="th-sub">지휘 계통과 전역 데이터를 불러오는 중입니다...</p>
+        <div class="th-skel-tabs">
+          <span class="v2-skel v2-skel-seg"></span>
+          <span class="v2-skel v2-skel-seg"></span>
+          <span class="v2-skel v2-skel-seg"></span>
+        </div>
+        <div class="th-skel-cards">
+          <span class="v2-skel v2-skel-box"></span>
+          <span class="v2-skel v2-skel-box"></span>
+          <span class="v2-skel v2-skel-box"></span>
+        </div>
+        <div class="th-skel-rows">
+          <span class="v2-skel v2-skel-row"></span>
+          <span class="v2-skel v2-skel-row"></span>
+          <span class="v2-skel v2-skel-row"></span>
+        </div>
+        <div class="th-skel-cta"><span class="v2-skel v2-skel-btn"></span></div>
+      </div>
+    </div>
 
     <div id="start">
       <section id="opsP" class="g"><div class="wz-nav"><button class="wz-back" type="button">‹ 이전</button><div class="wz-crumb"></div></div>
