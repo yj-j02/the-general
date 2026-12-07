@@ -2,8 +2,8 @@
    코드·화면(HTML/JS/CSS)은 '네트워크 우선' — 온라인이면 항상 최신, 끊기면 마지막 사본.
    이미지·소리는 '캐시 우선' — 한 번 받은 파일은 다시 받지 않는다.
    다른 도메인(랭킹 서버 등) 요청은 건드리지 않는다. 버전을 올리면 옛 캐시를 지운다. */
-const V = "tg-v8";  /* v8: 로고 크기를 HTML에 직접 지정. v7: 별 로고 아이콘 — 옛 아이콘 캐시를 지운다 */
-const SHELL = ["./", "./index.html", "./client.js", "./css/dossier.css", "./manifest.webmanifest", "./img/icons/icon-192.png"];
+const V = "tg-v9";  /* v9: Liquid Glass v2 UI + Soft Rounded Star 로고 아이콘 — 옛 캐시를 지운다 */
+const SHELL = ["./", "./index.html", "./client.js", "./js/v2-charts.js", "./css/dossier.css", "./css/hydro-glass.css", "./manifest.webmanifest", "./img/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));

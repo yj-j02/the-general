@@ -309,38 +309,35 @@ export function boardCard(g, xp, title, br, svc, d, experience) {
     d.rivals?.[(d.week / 7 - 1) % Math.max(1, d.rivals?.length || 1)];
   const last = career.boardHistory?.at(-1);
   const b = board(g, xp);
-  const requirements =
-    g < 9
-      ? `<p>경험치 ${experience.toLocaleString()} / ${ECON_RANK_XP[g + 1].toLocaleString()} XP · 평정 ${b.e.n} / ${b.need}회${automaticCaptain(g) ? " · 조건 충족 시 자동진급" : ` · 예상 심사 ${v.score} / ${v.cutoff}점`}</p>`
-      : "";
   const routeNote = v.routeMod?.delta
-    ? `<p>임관 출신 반영 · ${v.routeMod.label} (${v.routeMod.delta > 0 ? `+${v.routeMod.delta}` : `−${Math.abs(v.routeMod.delta)}`}점)</p>`
+    ? `<p style="font-size:12px;color:#7DD3FC;margin:2px 0 6px">임관 출신 반영 · ${v.routeMod.label} (${v.routeMod.delta > 0 ? `+${v.routeMod.delta}` : `−${Math.abs(v.routeMod.delta)}`}점)</p>`
     : "";
   return (
-    '<section class="mn-card"><b>정기 진급심사위원회</b><p>' +
+    '<section class="mn-card hg-promo-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-size:14.5px;color:#fff">정기 진급심사위원회</b><span style="padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(59,130,246,0.2);color:#7DD3FC">' +
     (g >= 9
       ? "정규 심사 종료"
       : v.ready
         ? v.seats
-          ? "이번 차수 상정 가능"
-          : "상위 보직 공석 대기 · 누락 미산입"
+          ? "심사 상정 가능"
+          : "공석 대기"
         : left
-          ? "다음 심사까지 진행 " + left + "회"
-          : "이번 차수 자격 확인") +
-    " · 현 계급 " +
-    serviceDuration(rankMonths(g, weeksOf(g))) +
-    " / " +
-    serviceDuration(rankMonths(g, needWeeks())) +
-    "</p>" +
-    requirements +
+          ? "D-" + left + " 안건"
+          : "자격 확인") +
+    '</span></div><div class="rstats" style="margin-bottom:10px">' +
+    `<div><span>현 계급 복무</span><b>${serviceDuration(rankMonths(g, weeksOf(g)))} <small style="font-weight:600;color:#94A3B8">/ ${serviceDuration(rankMonths(g, needWeeks()))}</small></b></div>` +
+    (g < 9
+      ? `<div><span>보유 경험치</span><b style="color:#7DD3FC">${experience.toLocaleString()} <small style="font-weight:600;color:#94A3B8">/ ${ECON_RANK_XP[g + 1].toLocaleString()}</small></b></div>` +
+        `<div><span>${automaticCaptain(g) ? "평정 진행" : "예상 심사점수"}</span><b style="color:${automaticCaptain(g) ? "#34D399" : v.score >= v.cutoff ? "#34D399" : "#F5D076"}">${automaticCaptain(g) ? `${b.e.n} / ${b.need}회` : `${v.score} / ${v.cutoff}점`}</b></div>`
+      : "") +
+    "</div>" +
     routeNote +
     (last
-      ? "<p>최근 진급 기록 · " +
+      ? '<p style="font-size:12px;color:#94A3B8;margin:4px 0 8px">최근 진급 기록 · ' +
         (last.automatic ? last.reason : last.score + "점 · " + last.reason) +
         "</p>"
       : "") +
     (v.ready && v.seats && !automaticCaptain(g)
-      ? '<button data-duty="review">진급심사 받기 · 채점표 확인</button>'
+      ? '<button class="mn-next" style="width:100%;margin-top:6px" data-duty="review">진급심사 받기 · 채점표 확인</button>'
       : "") +
     (d.study
       ? "<p>고등군사교육 · 남은 세미나 " + d.study + "회</p>"
