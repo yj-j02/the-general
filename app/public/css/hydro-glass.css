@@ -552,17 +552,31 @@ html:not([lang="ko"]) #voQuickBtn::before { content: none !important; display: n
   color: #FEE2E2 !important;
 }
 .dm-done-card {
+  width: 100%;
+  flex: 1;
+  min-height: 210px;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
   border-radius: 24px !important;
-  padding: 34px 24px !important;
+  padding: 36px 28px !important;
   background: var(--hg-glass-card) !important;
-  border: 1px solid rgba(52, 211, 153, 0.38) !important;
+  border: 1px solid rgba(52, 211, 153, 0.34) !important;
+  box-sizing: border-box;
 }
+.dm-done-card b { font-size: 18px !important; color: #A7F3D0 !important; font-weight: 800; }
+.dm-done-card p { margin: 0 0 8px !important; font-size: 13px !important; color: var(--hg-sub) !important; }
 .dm-done-card button {
+  min-width: 220px;
   border-radius: 14px !important;
   border: 0 !important;
   background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%) !important;
   color: #FFFFFF !important;
   padding: 12px 26px !important;
+  font-weight: 800 !important;
   box-shadow: 0 10px 24px rgba(37, 99, 235, 0.38);
 }
 
@@ -792,10 +806,10 @@ html:not([lang="ko"]) #voQuickBtn::before { content: none !important; display: n
   backdrop-filter: blur(10px);
 }
 body:not(.playing) #toast {
-  top: 76px !important;
+  top: auto !important;
+  bottom: 20px !important;
   right: 24px !important;
   left: auto !important;
-  bottom: auto !important;
   transform: none !important;
 }
 #toast {
@@ -983,6 +997,15 @@ body:not(.playing) #toast {
   padding: 0 !important;
   background: transparent !important;
   border: 0 !important;
+}
+.v2-done-chip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #6EE7B7;
 }
 .v2-hero-body { flex: 1; display: flex; flex-direction: column; gap: 12px; }
 .v2-hero-body .mn-paper {

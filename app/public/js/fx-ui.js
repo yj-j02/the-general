@@ -20,7 +20,7 @@ function injectFxStyles() {
       box-shadow:0 0 12px rgba(230,76,60,.45); animation:fxStampIn .24s cubic-bezier(.2,.9,.3,1) forwards; }
     @keyframes fxStampIn { to { transform:rotate(-11deg) scale(1); opacity:1; } }
 
-    .fx-float-wrap { position:fixed; top:68px; right:26px; z-index:140; display:flex; flex-direction:column; gap:5px; pointer-events:none; }
+    .fx-float-wrap { position:fixed; top:136px; right:42px; z-index:140; display:flex; flex-direction:column; gap:5px; pointer-events:none; }
     .fx-float { padding:5px 11px; border-radius:99px; font-weight:800; font-size:12.5px; background:rgba(12,20,30,.92);
       border:1px solid rgba(255,255,255,.18); box-shadow:0 6px 18px rgba(0,0,0,.4);
       animation:fxFloatUp 1.55s ease forwards; white-space:nowrap; }
@@ -105,21 +105,21 @@ function pickSceneVisual({ title = "", text = "", nation = "kr", service = "army
     : (service === "army" ? "img/bg/kr_bg_army.jpg" : service === "air" ? "img/bg/kr_bg_air.jpg" : "img/bg/us_bg_navy.jpg" /* TODO: 한국 해군 전용 배경 필요 */);
 
   if (kind === "warroom" || /도발|미사일|침투|교전|요격|위기|경보|발진|포격|nll|kadiz|adiz|scramble/i.test(hay)) {
-    return { bg: us ? "img/bg/us_war_room.jpg" : "img/bg/war_room.jpg", cat: "🚨 안보 위기 · 작전 상황" };
+    return { bg: us ? "img/bg/us_war_room.jpg" : "img/bg/war_room.jpg", cat: "안보 위기 · 작전 상황" };
   }
   if (/청문회|국회|의회|감찰|언론|기자|보도|감사|비리|사고/i.test(hay)) {
-    return { bg: us ? "img/bg/us_capitol_hearing.jpg" : "img/bg/press_journalist.jpg", cat: "🎙️ 언론 · 의회 · 감찰 대응" };
+    return { bg: us ? "img/bg/us_capitol_hearing.jpg" : "img/bg/press_journalist.jpg", cat: "언론 · 의회 · 감찰 대응" };
   }
   if (/외교|연합|동맹|정상|주외무관|협정|방문|회의|nsc|백악관|펜타곤/i.test(hay)) {
-    return { bg: us ? "img/bg/us_pentagon_office.jpg" : "img/bg/office.jpg", cat: "🌐 전략 · 연합 · 정책 조율" };
+    return { bg: us ? "img/bg/us_pentagon_office.jpg" : "img/bg/office.jpg", cat: "전략 · 연합 · 정책 조율" };
   }
   if (kind === "rival" || /동기|인맥|공조|추천|브리핑/i.test(hay)) {
-    return { bg: svcBg, cat: "🤝 동기 · 지휘부 인맥" };
+    return { bg: svcBg, cat: "동기 · 지휘부 인맥" };
   }
   if (kind === "arc") {
-    return { bg: svcBg, cat: "📖 시그니처 스토리 전개" };
+    return { bg: svcBg, cat: "시그니처 스토리 전개" };
   }
-  return { bg: svcBg, cat: "📋 현장 지휘 · 결재 완료" };
+  return { bg: svcBg, cat: "현장 지휘 · 결재 완료" };
 }
 
 /** Stamp a card visually with a red official seal (and optional custom handwritten signature). */
@@ -167,38 +167,9 @@ export function floatStatDeltas({ morale = 0, rep = 0, tension = 0, xp = 0 } = {
 
 let sceneTimer = null;
 /** Show a non-blocking visual scene card summarizing the outcome of an event choice. */
-export function showEventScene({ title, text, nation = "kr", service = "army", kind = "duty", customBg = null, score = null, xp = 0, dMorale = 0, dRep = 0, dTension = 0 }) {
-  injectFxStyles();
-  const prev = document.getElementById("fxSceneCard");
-  if (prev) prev.remove();
-  if (sceneTimer) clearTimeout(sceneTimer);
-
-  const vis = pickSceneVisual({ title, text, nation, service, kind });
-  if (customBg) vis.bg = customBg;
-  const pills = [];
-  if (score != null) pills.push(`<span class="fx-sc-pill ${score >= 85 ? "g" : score < 65 ? "r" : "y"}">평정 ${score}점</span>`);
-  if (xp > 0) pills.push(`<span class="fx-sc-pill y">+${xp.toLocaleString()} XP</span>`);
-  if (dMorale) pills.push(`<span class="fx-sc-pill ${dMorale > 0 ? "g" : "r"}">사기 ${dMorale > 0 ? `+${dMorale}` : dMorale}</span>`);
-  if (dRep) pills.push(`<span class="fx-sc-pill ${dRep > 0 ? "g" : "r"}">평판 ${dRep > 0 ? `+${dRep}` : dRep}</span>`);
-  if (dTension) pills.push(`<span class="fx-sc-pill ${dTension > 0 ? "r" : "g"}">긴장도 ${dTension > 0 ? `+${dTension}` : dTension}</span>`);
-
-  const card = document.createElement("div");
-  card.id = "fxSceneCard";
-  card.innerHTML = `
-    <div class="fx-sc-img" style="background-image:url('${vis.bg}')">
-      <div>
-        <span class="fx-sc-cat">${vis.cat}</span>
-        <div class="fx-sc-title">${title}</div>
-      </div>
-    </div>
-    <div class="fx-sc-body">
-      <div>${text}</div>
-      ${pills.length ? `<div class="fx-sc-pills">${pills.join("")}</div>` : ""}
-      <div class="fx-sc-foot">클릭하면 즉시 닫힘</div>
-    </div>`;
-  card.onclick = () => { card.remove(); if (sceneTimer) clearTimeout(sceneTimer); };
-  document.body.appendChild(card);
-  sceneTimer = setTimeout(() => { card.remove(); }, 3800);
+export function showEventScene() {
+  document.getElementById("fxSceneCard")?.remove();
+  if (sceneTimer) { clearTimeout(sceneTimer); sceneTimer = null; }
 }
 
 /** Show a classic front-page breaking newspaper modal for milestone moments. */
